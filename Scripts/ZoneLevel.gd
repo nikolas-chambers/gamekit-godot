@@ -82,11 +82,11 @@ func _build_ground() -> void:
 		for z in range(-32, 45, 4):
 			_instance(floor_path, Vector3(float(x), 0.0, float(z)), 0.0, 1.0)
 
-func _wall_collision(pos: Vector3, rot: float) -> void:
+func _wall_collision(pos: Vector3, rot: float, width: float = 4.0) -> void:
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(4.0, 4.0, 1.0)
+	box.size = Vector3(width, 4.0, 1.0)
 	shape.shape = box
 	body.add_child(shape)
 	body.position = pos
@@ -98,35 +98,35 @@ func _build_walls() -> void:
 	for z in range(-28, 25, 4):
 		for side in [-1, 1]:
 			var pos := Vector3(float(side) * 10.0, 2.0, float(z))
-			_instance(wall_path, pos, PI / 2.0, 1.0)
+			_instance(wall_path, Vector3(pos.x, 0.0, pos.z), PI / 2.0, 1.0)
 			_wall_collision(pos, PI / 2.0)
 	for z in [24.0, -28.0]:
-		for x in [-6.5, 6.5]:
+		for x in [-7.5, 7.5]:
 			var cap_pos := Vector3(x, 2.0, z)
-			_instance(wall_path, cap_pos, 0.0, 1.0)
-			_wall_collision(cap_pos, 0.0)
+			_instance(wall_path, Vector3(cap_pos.x, 0.0, cap_pos.z), 0.0, 1.25)
+			_wall_collision(cap_pos, 0.0, 5.0)
 	for i in range(22):
 		var x := -44.0 + float(i) * 4.0
 		for z in [-52.0, 48.0]:
 			var pos := Vector3(x, 2.0, z)
-			_instance(wall_path, pos, 0.0, 1.0)
+			_instance(wall_path, Vector3(pos.x, 0.0, pos.z), 0.0, 1.0)
 			_wall_collision(pos, 0.0)
 	for i in range(24):
 		var z := -50.0 + float(i) * 4.0
 		for x in [-46.0, 46.0]:
 			var pos := Vector3(x, 2.0, z)
-			_instance(wall_path, pos, PI / 2.0, 1.0)
+			_instance(wall_path, Vector3(pos.x, 0.0, pos.z), PI / 2.0, 1.0)
 			_wall_collision(pos, PI / 2.0)
 	var gate_positions := [Vector3(-6, 2, -38), Vector3(6, 2, -38), Vector3(0, 2, -38)]
 	for i in range(gate_positions.size()):
 		var gate_wall: Node3D = load(wall_path).instantiate()
-		gate_wall.position = gate_positions[i]
-		gate_wall.scale = Vector3(0.5, 1.0, 1.0) if i == 2 else Vector3(1.0, 1.0, 1.0)
+		gate_wall.position = Vector3(gate_positions[i].x, 0.0, gate_positions[i].z)
+		gate_wall.scale = Vector3(1.25, 1.0, 1.0) if i == 2 else Vector3(1.75, 1.0, 1.0)
 		add_child(gate_wall)
 		var gate_body := StaticBody3D.new()
 		var gate_shape := CollisionShape3D.new()
 		var gate_box := BoxShape3D.new()
-		gate_box.size = Vector3(4.0 if i == 2 else 8.0, 4.0, 1.0)
+		gate_box.size = Vector3(5.0 if i == 2 else 7.0, 4.0, 1.0)
 		gate_shape.shape = gate_box
 		gate_body.add_child(gate_shape)
 		gate_body.position = gate_positions[i]
