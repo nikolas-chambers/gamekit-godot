@@ -92,7 +92,7 @@ func _ready() -> void:
 	player.position = Vector3(0, 1.0, 6.0)
 	add_child(player)
 	cam = Camera3D.new()
-	cam.fov = 56.0
+	cam.fov = 52.0
 	cam.current = true
 	add_child(cam)
 	var canvas := CanvasLayer.new()
@@ -236,7 +236,7 @@ func _process(dt: float) -> void:
 	if player == null:
 		return
 	var target: Vector3 = player.global_position
-	var offset := Vector3(0, 14.0, 11.0)
+	var offset := Vector3(0, 11.0, 8.5)
 	if cam_shake > 0.0:
 		cam_shake -= dt
 		offset += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0.0) * cam_shake

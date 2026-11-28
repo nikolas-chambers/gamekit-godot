@@ -9,6 +9,7 @@ var hp := 200.0
 var max_hp := 200.0
 var alive := true
 var attack_cd := 0.0
+var attack_anim := 0.0
 var dash_time := 0.0
 var dash_dir := Vector3.ZERO
 var hit_time := 0.0
@@ -33,9 +34,16 @@ func _ready() -> void:
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_play("Idle")
 
-func _play(name: String) -> void:
-	if anim != null and anim.has_animation(name) and anim.current_animation != name:
-		anim.play(name, 0.12)
+func _play(name: String, fallback: String = "") -> void:
+	if anim == null:
+		return
+	var chosen := name
+	if not anim.has_animation(chosen) and fallback != "" and anim.has_animation(fallback):
+		chosen = fallback
+	if not anim.has_animation(chosen):
+		return
+	if anim.current_animation != chosen:
+		anim.play(chosen, 0.12)
 
 func take_damage(amount: float) -> void:
 	if not alive or invuln > 0.0:
@@ -62,13 +70,14 @@ func _physics_process(dt: float) -> void:
 	var iv := Input.get_vector("move_left", "move_right", "move_back", "move_forward") + GameKit.touch_move
 	var wish := (Vector3(0, 0, -1) * iv.y + Vector3(1, 0, 0) * iv.x).normalized()
 	attack_cd -= dt
+	attack_anim -= dt
 	hit_time -= dt
 	invuln -= dt
 	var dodge: bool = Input.is_action_just_pressed("dodge") or GameKit.touch_flags.get("dodge", false)
 	if dodge and wish.length() > 0.1 and dash_time <= 0.0:
 		GameKit.touch_flags["dodge"] = false
 		dash_time = 0.28
-		dash_dir = wish
+		dash_dir = -wish
 		invuln = maxf(invuln, 0.35)
 		get_tree().call_group("game", "sfx", "dodge")
 	if dash_time > 0.0:
@@ -89,11 +98,9 @@ func _physics_process(dt: float) -> void:
 	move_and_slide()
 	if wish.length() > 0.1:
 		model.rotation.y = atan2(wish.x, wish.z)
-	if hit_time <= 0.0:
+	if hit_time <= 0.0 and attack_anim <= 0.0:
 		if dash_time > 0.0:
-			_play("Dodge_Forward")
-		elif attack_cd > 0.28:
-			_play("1H_Melee_Attack_Slice_Diagonal")
+			_play("Dodge_Backward", "Dodge_Forward")
 		elif wish.length() > 0.1:
 			_play("Running_A")
 		else:
@@ -103,6 +110,7 @@ func _physics_process(dt: float) -> void:
 		return
 	GameKit.touch_flags["attack"] = false
 	attack_cd = 0.3
+	attack_anim = 0.34
 	combo = (combo + 1) % 3
 	_play("1H_Melee_Attack_Chop" if combo == 0 else "1H_Melee_Attack_Slice_Horizontal")
 	get_tree().call_group("game", "sfx", "swing")
@@ -131,7 +139,7 @@ func _spawn_sweep() -> void:
 	torus.inner_radius = 1.4
 	torus.outer_radius = 1.6
 	torus.rings = 12
-	torus.segments = 24
+	torus.ring_segments = 24
 	sweep.mesh = torus
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(1.0, 0.7, 0.25, 0.6)
