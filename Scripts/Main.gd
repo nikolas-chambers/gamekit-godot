@@ -3,10 +3,33 @@ extends Node3D
 var menu: Control
 var current: Node3D
 
+var touch_layer: CanvasLayer
+
 func _ready() -> void:
 	GameKit.setup_input()
 	GameKit.quality(self)
 	_build_menu()
+	if OS.has_feature("mobile"):
+		_build_touch_controls()
+
+func _build_touch_controls() -> void:
+	touch_layer = CanvasLayer.new()
+	add_child(touch_layer)
+	var size := get_viewport().size
+	var defs := [
+		["ATK", "attack", size.x - 420],
+		["DODGE", "dodge", size.x - 290],
+		["JUMP", "jump", size.x - 160]
+	]
+	for def in defs:
+		var btn := Button.new()
+		btn.text = def[0]
+		btn.custom_minimum_size = Vector2(120, 100)
+		btn.add_theme_font_size_override("font_size", 24)
+		btn.position = Vector2(def[2], size.y - 140)
+		touch_layer.add_child(btn)
+		btn.button_down.connect(func(action = def[1]): Input.action_press(action))
+		btn.button_up.connect(func(action = def[1]): Input.action_release(action))
 
 func _build_menu() -> void:
 	menu = Control.new()
