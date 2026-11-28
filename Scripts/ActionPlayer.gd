@@ -1,7 +1,9 @@
 extends CharacterBody3D
 
 const SPEED := 7.0
-const DASH_SPEED := 19.0
+const SPRINT_SPEED := 11.0
+const DASH_SPEED := 14.0
+const JUMP_SPEED := 7.0
 
 var hp := 200.0
 var max_hp := 200.0
@@ -65,15 +67,22 @@ func _physics_process(dt: float) -> void:
 	var dodge: bool = Input.is_action_just_pressed("dodge") or GameKit.touch_flags.get("dodge", false)
 	if dodge and wish.length() > 0.1 and dash_time <= 0.0:
 		GameKit.touch_flags["dodge"] = false
-		dash_time = 0.2
+		dash_time = 0.28
 		dash_dir = wish
+		invuln = maxf(invuln, 0.35)
 		get_tree().call_group("game", "sfx", "dodge")
 	if dash_time > 0.0:
 		dash_time -= dt
+	var jump: bool = Input.is_action_just_pressed("jump") or GameKit.touch_flags.get("jump", false)
+	if jump and is_on_floor():
+		GameKit.touch_flags["jump"] = false
+		velocity.y = JUMP_SPEED
+		_play("Jump_Start")
 	if is_on_floor() and velocity.y < 0.0:
 		velocity.y = -1.0
 	velocity.y -= 18.0 * dt
-	var speed := DASH_SPEED if dash_time > 0.0 else SPEED
+	var sprinting: bool = Input.is_action_pressed("sprint") or GameKit.held_touch("sprint")
+	var speed := DASH_SPEED if dash_time > 0.0 else (SPRINT_SPEED if sprinting else SPEED)
 	var move := dash_dir if dash_time > 0.0 else wish
 	velocity.x = move.x * speed
 	velocity.z = move.z * speed
@@ -81,7 +90,9 @@ func _physics_process(dt: float) -> void:
 	if wish.length() > 0.1:
 		model.rotation.y = atan2(wish.x, wish.z)
 	if hit_time <= 0.0:
-		if attack_cd > 0.28:
+		if dash_time > 0.0:
+			_play("Dodge_Forward")
+		elif attack_cd > 0.28:
 			_play("1H_Melee_Attack_Slice_Diagonal")
 		elif wish.length() > 0.1:
 			_play("Running_A")

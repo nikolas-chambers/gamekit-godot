@@ -8,16 +8,16 @@ func _ready() -> void:
 	var look := LookZone.new()
 	add_child(look)
 	var defs := [
-		["DODGE", "dodge", 0.70, 0.66, 0.82, 0.78],
-		["JUMP", "jump", 0.84, 0.66, 0.96, 0.78],
-		["ATK", "attack", 0.84, 0.80, 0.96, 0.96],
-		["RUN", "sprint", 0.70, 0.80, 0.82, 0.96]
+		["DODGE", "dodge", 0.66, 0.60, 0.79, 0.73, Color(0.35, 0.65, 1.0)],
+		["JUMP", "jump", 0.81, 0.60, 0.94, 0.73, Color(0.35, 1.0, 0.45)],
+		["ATK", "attack", 0.81, 0.76, 0.94, 0.97, Color(1.0, 0.35, 0.25)],
+		["RUN", "sprint", 0.66, 0.76, 0.79, 0.97, Color(1.0, 0.8, 0.25)]
 	]
 	for def in defs:
 		var btn := Button.new()
 		btn.text = def[0]
-		btn.add_theme_font_size_override("font_size", 26)
-		btn.modulate = Color(0.5, 0.85, 1.0, 0.9)
+		btn.add_theme_font_size_override("font_size", 34)
+		btn.modulate = def[6]
 		btn.anchor_left = def[2]
 		btn.anchor_top = def[3]
 		btn.anchor_right = def[4]

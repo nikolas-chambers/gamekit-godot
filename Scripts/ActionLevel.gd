@@ -15,6 +15,7 @@ var score_label: Label
 var health_bar: ProgressBar
 var health_label: Label
 var overlay: CanvasLayer
+var debug_label: Label
 var wave_timer := -1.0
 var running := true
 
@@ -86,7 +87,7 @@ func _ready() -> void:
 	player.position = Vector3(0, 1.0, 6.0)
 	add_child(player)
 	cam = Camera3D.new()
-	cam.fov = 62.0
+	cam.fov = 56.0
 	cam.current = true
 	add_child(cam)
 	var canvas := CanvasLayer.new()
@@ -105,6 +106,8 @@ func _ready() -> void:
 	health_bar.value = 200.0
 	health_bar.custom_minimum_size = Vector2(360, 36)
 	health_bar.position = Vector2(24, 186)
+	debug_label = GameKit.hud(canvas, "BTN: -")
+	debug_label.position = Vector2(24, 232)
 	_style_bar(health_bar, Color(0.75, 0.12, 0.12))
 	canvas.add_child(health_bar)
 	spawn_exploration()
@@ -215,11 +218,13 @@ func update_health(value: float) -> void:
 func _process(dt: float) -> void:
 	if not running:
 		return
+	if debug_label != null:
+		debug_label.text = "BTN: " + GameKit.last_touch
 	var player = get_tree().get_first_node_in_group("player")
 	if player == null:
 		return
 	var target: Vector3 = player.global_position
-	var offset := Vector3(0, 21.0, 17.0)
+	var offset := Vector3(0, 14.0, 11.0)
 	if cam_shake > 0.0:
 		cam_shake -= dt
 		offset += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0.0) * cam_shake

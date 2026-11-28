@@ -6,8 +6,10 @@ static var touch_move := Vector2.ZERO
 static var touch_flags: Dictionary = {}
 static var touch_held: Dictionary = {}
 static var hit_stop := 0.0
+static var last_touch := ""
 
 static func press_touch(action: String) -> void:
+	last_touch = action
 	touch_flags[action] = true
 	touch_held[action] = true
 
