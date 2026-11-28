@@ -9,8 +9,6 @@ func _ready() -> void:
 	GameKit.setup_input()
 	GameKit.quality(self)
 	_build_menu()
-	if OS.has_feature("mobile"):
-		_build_touch_controls()
 
 func _build_touch_controls() -> void:
 	touch_layer = TouchControls.new()
@@ -61,6 +59,8 @@ func _start(script_path: String) -> void:
 	current = Node3D.new()
 	current.set_script(load(script_path))
 	add_child(current)
+	if OS.has_feature("mobile") and touch_layer == null:
+		_build_touch_controls()
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
