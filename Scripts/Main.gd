@@ -2,7 +2,6 @@ extends Node3D
 
 var menu: Control
 var current: Node3D
-
 var touch_layer: CanvasLayer
 
 func _ready() -> void:
@@ -10,57 +9,137 @@ func _ready() -> void:
 	GameKit.quality(self)
 	_build_menu()
 
-func _build_touch_controls() -> void:
-	touch_layer = TouchControls.new()
-	add_child(touch_layer)
-
 func _build_menu() -> void:
 	menu = Control.new()
 	menu.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(menu)
-	var dim := ColorRect.new()
-	dim.color = Color(0.03, 0.04, 0.07, 0.85)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	menu.add_child(dim)
+	var image := Image.create(8, 256, false, Image.FORMAT_RGBA8)
+	for y in range(256):
+		var t := float(y) / 255.0
+		var color := Color(0.03, 0.015, 0.02).lerp(Color(0.16, 0.05, 0.035), t)
+		for x in range(8):
+			image.set_pixel(x, y, color)
+	var texture := ImageTexture.create_from_image(image)
+	var background := TextureRect.new()
+	background.texture = texture
+	background.set_anchors_preset(Control.PRESET_FULL_RECT)
+	background.stretch_mode = TextureRect.STRETCH_SCALE
+	menu.add_child(background)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	menu.add_child(center)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 24)
+	box.add_theme_constant_override("separation", 18)
 	center.add_child(box)
 	var title := Label.new()
-	title.text = "GAMEKIT DEMO"
-	title.add_theme_font_size_override("font_size", 56)
+	title.text = "THE CURSED RUINS"
+	title.add_theme_font_size_override("font_size", 76)
+	title.add_theme_color_override("font_color", Color(0.95, 0.62, 0.22))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	var hint := Label.new()
-	hint.text = "WASD move  /  mouse look  /  J attack  /  K dodge"
-	hint.add_theme_font_size_override("font_size", 24)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(hint)
-	var games := [
-		["DUNGEON  -  survive 3 waves", "res://Scripts/ActionLevel.gd"],
-		["FPS  -  arena shooting", "res://Scripts/FpsLevel.gd"],
-		["RACING  -  one lap time trial", "res://Scripts/RacingLevel.gd"]
+	var subtitle := Label.new()
+	subtitle.text = "A DUNGEON CRAWLER"
+	subtitle.add_theme_font_size_override("font_size", 26)
+	subtitle.add_theme_color_override("font_color", Color(0.65, 0.57, 0.52))
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(subtitle)
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, 36)
+	box.add_child(spacer)
+	var entries := [
+		["START GAME", _start_game],
+		["OPTIONS", _show_options],
+		["EXIT", _exit_game]
 	]
-	for game in games:
+	for entry in entries:
 		var btn := Button.new()
-		btn.text = game[0]
-		btn.custom_minimum_size = Vector2(560, 76)
-		btn.add_theme_font_size_override("font_size", 30)
-		btn.pressed.connect(_start.bind(game[1]))
+		btn.text = entry[0]
+		btn.custom_minimum_size = Vector2(480, 84)
+		btn.add_theme_font_size_override("font_size", 32)
+		_style_button(btn)
+		if entry[0] == "START GAME":
+			btn.pressed.connect(_start_game)
+		elif entry[0] == "OPTIONS":
+			btn.pressed.connect(_show_options)
+		else:
+			btn.pressed.connect(_exit_game)
 		box.add_child(btn)
 
-func _start(script_path: String) -> void:
-	if current != null:
-		current.queue_free()
+func _style_button(btn: Button) -> void:
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.14, 0.045, 0.035, 0.96)
+	normal.border_color = Color(0.72, 0.34, 0.13)
+	normal.set_border_width_all(3)
+	normal.corner_radius_top_left = 8
+	normal.corner_radius_top_right = 8
+	normal.corner_radius_bottom_left = 8
+	normal.corner_radius_bottom_right = 8
+	btn.add_theme_stylebox_override("normal", normal)
+	var hover := normal.duplicate()
+	hover.bg_color = Color(0.36, 0.10, 0.05, 1.0)
+	hover.border_color = Color(1.0, 0.55, 0.2)
+	btn.add_theme_stylebox_override("hover", hover)
+	var pressed := normal.duplicate()
+	pressed.bg_color = Color(0.55, 0.16, 0.06, 1.0)
+	btn.add_theme_stylebox_override("pressed", pressed)
+
+func _start_game() -> void:
 	menu.queue_free()
 	menu = null
 	current = Node3D.new()
-	current.set_script(load(script_path))
+	current.set_script(load("res://Scripts/ActionLevel.gd"))
 	add_child(current)
 	if OS.has_feature("mobile") and touch_layer == null:
-		_build_touch_controls()
+		touch_layer = TouchControls.new()
+		add_child(touch_layer)
+
+func _show_options() -> void:
+	var panel := Control.new()
+	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(0.0, 0.0, 0.0, 0.88)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	panel.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	panel.add_child(center)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 20)
+	center.add_child(box)
+	var title := Label.new()
+	title.text = "OPTIONS"
+	title.add_theme_font_size_override("font_size", 52)
+	title.add_theme_color_override("font_color", Color(0.95, 0.62, 0.22))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var music := HSlider.new()
+	music.min_value = 0.0
+	music.max_value = 1.0
+	music.step = 0.05
+	music.value = GameKit.music_volume
+	music.custom_minimum_size = Vector2(420, 50)
+	music.value_changed.connect(func(value): GameKit.music_volume = value)
+	box.add_child(music)
+	var sfx := HSlider.new()
+	sfx.min_value = 0.0
+	sfx.max_value = 1.0
+	sfx.step = 0.05
+	sfx.value = GameKit.sfx_volume
+	sfx.custom_minimum_size = Vector2(420, 50)
+	sfx.value_changed.connect(func(value): GameKit.sfx_volume = value)
+	box.add_child(sfx)
+	var back := Button.new()
+	back.text = "BACK"
+	back.custom_minimum_size = Vector2(420, 70)
+	back.add_theme_font_size_override("font_size", 28)
+	_style_button(back)
+	back.pressed.connect(func(): panel.queue_free())
+	box.add_child(back)
+	menu.add_child(panel)
+
+func _exit_game() -> void:
+	get_tree().quit()
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:

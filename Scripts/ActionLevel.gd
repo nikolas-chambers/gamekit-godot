@@ -79,12 +79,12 @@ func _ready() -> void:
 		torches.append({"light": light, "flame": flame, "seed": randf() * 10.0})
 	var ambience := AudioStreamPlayer.new()
 	ambience.stream = _loop_stream("res://Audio/dungeon_ambience.wav")
-	ambience.volume_db = -13.0
+	ambience.volume_db = linear_to_db(maxf(GameKit.music_volume, 0.001)) - 13.0
 	ambience.autoplay = true
 	add_child(ambience)
 	var music := AudioStreamPlayer.new()
 	music.stream = _loop_stream("res://Audio/dungeon_music.wav")
-	music.volume_db = -19.0
+	music.volume_db = linear_to_db(maxf(GameKit.music_volume, 0.001)) - 19.0
 	music.autoplay = true
 	add_child(music)
 	var player := CharacterBody3D.new()
@@ -167,7 +167,7 @@ func sfx(name: String) -> void:
 		return
 	var player := AudioStreamPlayer.new()
 	player.stream = load(path)
-	player.volume_db = 0.0
+	player.volume_db = linear_to_db(maxf(GameKit.sfx_volume, 0.001))
 	add_child(player)
 	player.play()
 	player.finished.connect(player.queue_free)
