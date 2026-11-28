@@ -252,15 +252,17 @@ func damage_number(pos: Vector3, value: int, crit: bool) -> void:
 
 func enemy_down(enemy: Node, pos: Vector3) -> void:
 	kills += 1
-	if quest_state == 1 and label != null:
-		label.text = "QUEST - clear the ruins (%d/%d)" % [kills, KILL_TARGET]
-	if quest_state == 1 and kills >= KILL_TARGET:
-		quest_state = 2
-		if label != null:
-			label.text = "QUEST - return to Warden Hollow"
-		sfx("victory")
+	_check_completion()
 	if randf() < 0.5:
 		_spawn_loot(pos, false)
+
+func _check_completion() -> void:
+	if kills < KILL_TARGET or quest_state >= 2:
+		return
+	quest_state = 2
+	if label != null:
+		label.text = "QUEST - return to Warden Hollow"
+	sfx("victory")
 
 func _spawn_loot(pos: Vector3, rare: bool) -> void:
 	var orb := MeshInstance3D.new()
@@ -282,12 +284,14 @@ func npc_interacted(npc: Node) -> void:
 	if npc.get("kind") == "giver":
 		if quest_state == 0:
 			quest_state = 1
+			_check_completion()
 			_show_dialogue("ELDER MARA", "The ruins below have awakened. Clear the undead from the old road, then return to Warden Hollow at the far outpost. Your reward is 150 gold.")
 			if label != null:
 				label.text = "QUEST - clear the ruins (0/%d)" % KILL_TARGET
 		else:
 			_show_dialogue("ELDER MARA", "The dead walk the old road. Warden Hollow waits beyond the ruins.")
 	else:
+		_check_completion()
 		if quest_state >= 3:
 			_show_dialogue("WARDEN HOLLOW", "The road is safe again. Rest here, traveler.")
 		elif quest_state == 2:
@@ -303,11 +307,13 @@ func npc_interacted(npc: Node) -> void:
 			_show_dialogue("WARDEN HOLLOW", "I will reward you once the ruins are clear.")
 
 func _show_dialogue(speaker: String, text: String) -> void:
+	get_tree().call_group("touch", "hide")
 	dialogue = CanvasLayer.new()
 	add_child(dialogue)
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.75)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dialogue.add_child(dim)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -329,8 +335,14 @@ func _show_dialogue(speaker: String, text: String) -> void:
 	var close := Button.new()
 	close.text = "CLOSE"
 	close.custom_minimum_size = Vector2(300, 70)
-	close.pressed.connect(func(): dialogue.queue_free(); dialogue = null)
+	close.pressed.connect(_close_dialogue)
 	box.add_child(close)
+
+func _close_dialogue() -> void:
+	if dialogue != null:
+		dialogue.queue_free()
+		dialogue = null
+	get_tree().call_group("touch", "show")
 
 func _process(dt: float) -> void:
 	if not running or player == null or cam == null:
@@ -371,6 +383,7 @@ func _try_interact() -> void:
 func game_over() -> void:
 	running = false
 	sfx("death")
+	get_tree().call_group("touch", "hide")
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var center := CenterContainer.new()
