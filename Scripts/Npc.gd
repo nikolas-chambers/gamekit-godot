@@ -11,7 +11,7 @@ func _ready() -> void:
 	capsule.height = 1.8
 	mesh.mesh = capsule
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.6, 0.45, 0.3) if kind == "giver" else Color(0.3, 0.45, 0.6)
+	mat.albedo_color = Color(0.42, 0.42, 0.44) if kind == "stone" else (Color(0.6, 0.45, 0.3) if kind == "giver" else Color(0.3, 0.45, 0.6))
 	mesh.material_override = mat
 	add_child(mesh)
 	var shape := CollisionShape3D.new()

@@ -5,6 +5,7 @@ var current: Node3D
 var touch_layer: CanvasLayer
 
 func _ready() -> void:
+	add_to_group("menu")
 	GameKit.setup_input()
 	GameKit.quality(self)
 	_build_menu()
@@ -84,10 +85,16 @@ func _style_button(btn: Button) -> void:
 	btn.add_theme_stylebox_override("pressed", pressed)
 
 func _start_game() -> void:
-	menu.queue_free()
-	menu = null
+	start_zone("res://Scripts/ZoneLevel.gd")
+
+func start_zone(script_path: String) -> void:
+	if menu != null:
+		menu.queue_free()
+		menu = null
+	if current != null:
+		current.queue_free()
 	current = Node3D.new()
-	current.set_script(load("res://Scripts/ZoneLevel.gd"))
+	current.set_script(load(script_path))
 	add_child(current)
 	if OS.has_feature("mobile") and touch_layer == null:
 		touch_layer = TouchControls.new()

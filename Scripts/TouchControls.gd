@@ -8,11 +8,12 @@ func _ready() -> void:
 	var look := LookZone.new()
 	add_child(look)
 	var defs := [
-		["DODGE", "dodge", 0.66, 0.60, 0.79, 0.73, Color(0.35, 0.65, 1.0)],
-		["JUMP", "jump", 0.81, 0.60, 0.94, 0.73, Color(0.35, 1.0, 0.45)],
-		["ATK", "attack", 0.81, 0.76, 0.94, 0.97, Color(1.0, 0.35, 0.25)],
-		["RUN", "sprint", 0.66, 0.76, 0.79, 0.97, Color(1.0, 0.8, 0.25)],
-		["TALK", "interact", 0.81, 0.40, 0.96, 0.55, Color(0.8, 0.4, 1.0)]
+		["RUN", "sprint", 0.66, 0.36, 0.79, 0.50, Color(1.0, 0.8, 0.25)],
+		["TALK", "interact", 0.84, 0.36, 0.96, 0.50, Color(0.8, 0.4, 1.0)],
+		["DODGE", "dodge", 0.66, 0.57, 0.79, 0.72, Color(0.35, 0.65, 1.0)],
+		["JUMP", "jump", 0.81, 0.57, 0.94, 0.72, Color(0.35, 1.0, 0.45)],
+		["HEAVY", "heavy", 0.66, 0.77, 0.79, 0.97, Color(1.0, 0.5, 0.1)],
+		["ATK", "attack", 0.81, 0.77, 0.96, 0.97, Color(1.0, 0.3, 0.2)]
 	]
 	for def in defs:
 		var btn := Button.new()
@@ -79,7 +80,7 @@ class LookZone extends Control:
 		anchor_left = 0.45
 		anchor_top = 0.0
 		anchor_right = 1.0
-		anchor_bottom = 0.66
+		anchor_bottom = 0.34
 		offset_left = 0.0
 		offset_top = 0.0
 		offset_right = 0.0

@@ -63,6 +63,7 @@ static func setup_input() -> void:
 		"jump": [key(KEY_SPACE), button(JOY_BUTTON_A)],
 		"interact": [key(KEY_E), button(JOY_BUTTON_Y)],
 		"attack": [key(KEY_J), mouse_button(MOUSE_BUTTON_LEFT), button(JOY_BUTTON_X)],
+		"heavy": [key(KEY_L), mouse_button(MOUSE_BUTTON_RIGHT), button(JOY_BUTTON_LEFT_SHOULDER)],
 		"dodge": [key(KEY_K), button(JOY_BUTTON_B)],
 		"sprint": [key(KEY_SHIFT), button(JOY_BUTTON_RIGHT_SHOULDER)]
 	}

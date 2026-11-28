@@ -14,8 +14,12 @@ const KILL_TARGET := 8
 const REWARD := 150
 var cam_shake := 0.0
 var running := true
+var door: StaticBody3D
+var gate_open := false
+var gate_quest := 0
 var torches: Array = []
 var loots: Array = []
+var motes: Array = []
 
 func _ready() -> void:
 	GameKit.setup_input()
@@ -30,6 +34,7 @@ func _ready() -> void:
 	_build_npcs()
 	_build_player()
 	_build_hud()
+	_build_polish()
 	spawn_enemies()
 	PlayMusic()
 
@@ -107,6 +112,11 @@ func _build_walls() -> void:
 			var pos := Vector3(x, 2.0, z)
 			_instance(wall_path, pos, PI / 2.0, 1.0)
 			_wall_collision(pos, PI / 2.0)
+	var gate_mat := GameKit.color_material(Color(0.16, 0.14, 0.15), 0.2)
+	var door_mat := GameKit.color_material(Color(0.3, 0.2, 0.1), 0.4)
+	GameKit.solid_box(self, Vector3(-6, 2, -38), Vector3(8, 4, 1), gate_mat)
+	GameKit.solid_box(self, Vector3(6, 2, -38), Vector3(8, 4, 1), gate_mat)
+	door = GameKit.solid_box(self, Vector3(0, 2, -38), Vector3(4, 4, 1), door_mat)
 
 func _build_props() -> void:
 	var gravestones := ["cross.glb", "cross_column.glb", "crypt.glb", "crypt_a.glb"]
@@ -174,6 +184,12 @@ func _build_npcs() -> void:
 	keeper.set("display_name", "WARDEN HOLLOW")
 	keeper.set("kind", "turnin")
 	add_child(keeper)
+	var stone := StaticBody3D.new()
+	stone.set_script(load("res://Scripts/Npc.gd"))
+	stone.position = Vector3(4, 0, -30)
+	stone.set("display_name", "STONE WARDEN")
+	stone.set("kind", "stone")
+	add_child(stone)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
@@ -191,7 +207,7 @@ func _build_hud() -> void:
 	label = GameKit.hud(canvas, "QUEST - speak to Elder Mara")
 	gold_label = GameKit.hud(canvas, "GOLD 0")
 	gold_label.position = Vector2(24, 56)
-	var hint := GameKit.hud(canvas, "JOYSTICK move  /  ATK slash  /  TALK to NPCs")
+	var hint := GameKit.hud(canvas, "JOYSTICK move  /  ATK light  /  HEAVY spin  /  TALK to NPCs")
 	hint.position = Vector2(24, 88)
 	health_bar = ProgressBar.new()
 	health_bar.max_value = 200.0
@@ -281,6 +297,16 @@ func _spawn_loot(pos: Vector3, rare: bool) -> void:
 	loots.append(orb)
 
 func npc_interacted(npc: Node) -> void:
+	if npc.get("kind") == "stone":
+		if gate_quest == 0:
+			gate_quest = 1
+			_open_gate()
+			_show_dialogue("STONE WARDEN", "The vault lies beyond this gate. Accept this quest, and the seal shall open. Clear the vault to continue deeper.")
+			if label != null:
+				label.text = "DESCEND - enter the opened gate"
+		else:
+			_show_dialogue("STONE WARDEN", "The gate is open. The Lower Vault awaits below.")
+		return
 	if npc.get("kind") == "giver":
 		if quest_state == 0:
 			quest_state = 1
@@ -305,6 +331,17 @@ func npc_interacted(npc: Node) -> void:
 				label.text = "QUEST COMPLETE - +150 GOLD"
 		else:
 			_show_dialogue("WARDEN HOLLOW", "I will reward you once the ruins are clear.")
+
+func _open_gate() -> void:
+	gate_open = true
+	if door == null:
+		return
+	var shape := door.find_child("CollisionShape3D", true, false) as CollisionShape3D
+	if shape != null:
+		shape.disabled = true
+	var tween := create_tween()
+	tween.tween_property(door, "position", door.position + Vector3(0, 5.0, 0), 1.2)
+	sfx("victory")
 
 func _show_dialogue(speaker: String, text: String) -> void:
 	get_tree().call_group("touch", "hide")
@@ -344,10 +381,54 @@ func _close_dialogue() -> void:
 		dialogue = null
 	get_tree().call_group("touch", "show")
 
+func _build_polish() -> void:
+	var vignette := CanvasLayer.new()
+	add_child(vignette)
+	var image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+	for y in range(128):
+		for x in range(128):
+			var dx := (float(x) / 127.0 - 0.5) * 2.0
+			var dy := (float(y) / 127.0 - 0.5) * 2.0
+			var d := sqrt(dx * dx + dy * dy)
+			var alpha := clampf((d - 0.45) / 0.55, 0.0, 1.0) * 0.85
+			image.set_pixel(x, y, Color(0.0, 0.0, 0.0, alpha))
+	var texture := ImageTexture.create_from_image(image)
+	var rect := TextureRect.new()
+	rect.texture = texture
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.stretch_mode = TextureRect.STRETCH_SCALE
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vignette.add_child(rect)
+	var mote_mat := StandardMaterial3D.new()
+	mote_mat.albedo_color = Color(1.0, 0.75, 0.4)
+	mote_mat.emission = Color(1.0, 0.6, 0.2)
+	mote_mat.emission_energy_multiplier = 2.0
+	mote_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for i in range(36):
+		var mote := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.035
+		sphere.height = 0.07
+		mote.mesh = sphere
+		mote.material_override = mote_mat
+		mote.position = Vector3(randf_range(-9.0, 9.0), randf_range(0.5, 5.0), randf_range(-30.0, 24.0))
+		add_child(mote)
+		motes.append(mote)
+	for i in range(10):
+		var side := 1 if i % 2 == 0 else -1
+		_instance("res://Assets/Packs/kaykit-dungeon-remastered/banner_red.glb", Vector3(float(side) * 9.2, 2.6, float(i * 6 - 26)), PI / 2.0, 1.0)
+	for i in range(6):
+		_instance("res://Assets/Packs/kenney-graveyard-kit/crypt.glb", Vector3(randf_range(-18.0, 18.0), 0.0, randf_range(-28.0, 20.0)), randf() * TAU, randf_range(0.9, 1.3))
+	_instance("res://Assets/Packs/quaternius-fantasy-props-megakit/chest_wood.glb", Vector3(6, 0, 26), 0.5, 1.0)
+	_instance("res://Assets/Packs/quaternius-fantasy-props-megakit/coin_pile.glb", Vector3(-6, 0, 26), 0.0, 1.0)
+
 func _process(dt: float) -> void:
 	if not running or player == null or cam == null:
 		return
 	var target: Vector3 = player.global_position
+	if gate_open and target.z < -42.0:
+		get_tree().call_group("menu", "start_zone", "res://Scripts/Zone2Level.gd")
+		return
 	var offset := Vector3(0, 12.0, 9.5)
 	if cam_shake > 0.0:
 		cam_shake -= dt
@@ -356,6 +437,11 @@ func _process(dt: float) -> void:
 	cam.look_at(target + Vector3(0, 1.0, 0))
 	for t in torches:
 		t["light"].light_energy = 2.2 + sin(Time.get_ticks_msec() * 0.006 + t["seed"]) * 0.5
+	for mote in motes:
+		if is_instance_valid(mote):
+			mote.position.y += dt * 0.25
+			if mote.position.y > 5.5:
+				mote.position.y = 0.4
 	for i in range(loots.size() - 1, -1, -1):
 		var orb = loots[i]
 		if not is_instance_valid(orb):

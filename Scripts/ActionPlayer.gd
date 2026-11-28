@@ -10,6 +10,7 @@ var max_hp := 200.0
 var alive := true
 var attack_cd := 0.0
 var attack_anim := 0.0
+var heavy_cd := 0.0
 var dash_time := 0.0
 var dash_dir := Vector3.ZERO
 var hit_time := 0.0
@@ -76,6 +77,7 @@ func _physics_process(dt: float) -> void:
 	var wish := (Vector3(0, 0, -1) * iv.y + Vector3(1, 0, 0) * iv.x).normalized()
 	attack_cd -= dt
 	attack_anim -= dt
+	heavy_cd -= dt
 	hit_time -= dt
 	invuln -= dt
 	var dodge: bool = Input.is_action_just_pressed("dodge") or GameKit.touch_flags.get("dodge", false)
@@ -110,6 +112,33 @@ func _physics_process(dt: float) -> void:
 			_play("Running_A")
 		else:
 			_play("Idle")
+	var heavy: bool = Input.is_action_just_pressed("heavy") or GameKit.touch_flags.get("heavy", false)
+	if heavy and heavy_cd <= 0.0 and attack_cd <= 0.0:
+		GameKit.touch_flags["heavy"] = false
+		heavy_cd = 0.9
+		attack_cd = 0.85
+		attack_anim = 0.7
+		var heavy_facing := Vector3(sin(model.rotation.y), 0, cos(model.rotation.y))
+		_play("2H_Melee_Attack_Spin", "2H_Melee_Attack_Slice")
+		get_tree().call_group("game", "sfx", "swing")
+		get_tree().call_group("game", "camera_shake", 0.55)
+		GameKit.hit_stop = 0.09
+		_spawn_sweep(heavy_facing, true)
+		var heavy_query := PhysicsShapeQueryParameters3D.new()
+		var heavy_sphere := SphereShape3D.new()
+		heavy_sphere.radius = 3.6
+		heavy_query.shape = heavy_sphere
+		heavy_query.transform = Transform3D(Basis.IDENTITY, global_position + heavy_facing * 1.5 + Vector3(0, 1.0, 0))
+		heavy_query.exclude = [self]
+		var heavy_hits := get_world_3d().direct_space_state.intersect_shape(heavy_query, 32)
+		for heavy_hit in heavy_hits:
+			var heavy_col = heavy_hit["collider"]
+			if heavy_col == self:
+				continue
+			if heavy_col != null and heavy_col.has_method("take_damage"):
+				get_tree().call_group("game", "damage_number", heavy_col.global_position, 130, true)
+				heavy_col.take_damage(130.0)
+		return
 	var attack: bool = Input.is_action_just_pressed("attack") or GameKit.touch_flags.get("attack", false)
 	if not attack or attack_cd > 0.0:
 		return
@@ -139,25 +168,27 @@ func _physics_process(dt: float) -> void:
 			get_tree().call_group("game", "damage_number", col.global_position, int(damage), crit)
 			col.take_damage(damage)
 
-func _spawn_sweep(facing: Vector3) -> void:
+func _spawn_sweep(facing: Vector3, heavy: bool = false) -> void:
 	var right := Vector3(facing.z, 0, -facing.x)
-	for i in range(9):
-		var a := deg_to_rad(-70.0 + float(i) * 17.5)
+	var count := 13 if heavy else 9
+	var spread := 100.0 if heavy else 70.0
+	for i in range(count):
+		var a := deg_to_rad(-spread + float(i) * (spread * 2.0 / float(count - 1)))
 		var direction := (facing * cos(a) + right * sin(a)).normalized()
 		var spark := MeshInstance3D.new()
 		var sphere := SphereMesh.new()
-		sphere.radius = 0.14
-		sphere.height = 0.28
+		sphere.radius = 0.2 if heavy else 0.14
+		sphere.height = 0.4 if heavy else 0.28
 		spark.mesh = sphere
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(1.0, 0.72, 0.2)
-		mat.emission = Color(1.0, 0.5, 0.1)
+		mat.albedo_color = Color(1.0, 0.4, 0.1) if heavy else Color(1.0, 0.72, 0.2)
+		mat.emission = mat.albedo_color
 		mat.emission_energy_multiplier = 3.0
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		spark.material_override = mat
-		spark.position = global_position + Vector3(0, 1.0, 0) + direction * 1.4
+		spark.position = global_position + Vector3(0, 1.0, 0) + direction * (1.8 if heavy else 1.4)
 		get_parent().add_child(spark)
 		var tween := create_tween()
-		tween.tween_property(spark, "position", spark.position + direction * 1.8, 0.22)
+		tween.tween_property(spark, "position", spark.position + direction * (2.6 if heavy else 1.8), 0.22)
 		tween.parallel().tween_property(spark, "scale", Vector3(0.2, 0.2, 0.2), 0.22)
 		tween.tween_callback(spark.queue_free)
