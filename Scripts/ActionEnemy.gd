@@ -3,6 +3,8 @@ extends CharacterBody3D
 var hp := 75.0
 var target: Node3D
 var attack_cooldown := 0.0
+var anim: AnimationPlayer
+var model: Node3D
 
 func _ready() -> void:
 	add_to_group("enemy")
@@ -12,10 +14,22 @@ func _ready() -> void:
 	capsule.height = 1.8
 	shape.shape = capsule
 	add_child(shape)
+	var path: String = "res://Models/minion-a01.glb" if randi() % 2 == 0 else "res://Models/minion-b01.glb"
+	var packed: PackedScene = load(path)
+	model = packed.instantiate()
+	model.scale = Vector3(2.2, 2.2, 2.2)
+	model.position = Vector3(0, -0.75, 0)
+	add_child(model)
+	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if anim != null and anim.has_animation("movement"):
+		anim.play("movement")
 	target = get_tree().get_first_node_in_group("player")
 
 func take_damage(amount: float) -> void:
 	hp -= amount
+	var tween := create_tween()
+	tween.tween_property(model, "scale", Vector3(2.7, 1.7, 2.7), 0.06)
+	tween.tween_property(model, "scale", Vector3(2.2, 2.2, 2.2), 0.12)
 	if hp > 0.0:
 		return
 	get_tree().call_group("game", "register_kill")

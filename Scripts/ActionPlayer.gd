@@ -4,9 +4,15 @@ const SPEED := 6.0
 const DODGE_SPEED := 15.0
 
 var yaw := 0.0
+var hp := 100.0
+var alive := true
 var attack_cooldown := 0.0
 var dodge_timer := 0.0
 var dodge_dir := Vector3.ZERO
+var hit_timer := 0.0
+var shake := 0.0
+var anim: AnimationPlayer
+var model: Node3D
 
 func _ready() -> void:
 	add_to_group("player")
@@ -16,8 +22,35 @@ func _ready() -> void:
 	capsule.height = 1.8
 	shape.shape = capsule
 	add_child(shape)
+	var packed: PackedScene = load("res://Models/knight.glb")
+	model = packed.instantiate()
+	model.scale = Vector3(0.55, 0.55, 0.55)
+	model.position = Vector3(0, -0.9, 0)
+	add_child(model)
+	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_play("Idle")
+
+func _play(name: String) -> void:
+	if anim != null and anim.has_animation(name) and anim.current_animation != name:
+		anim.play(name, 0.15)
+
+func take_damage(amount: float) -> void:
+	if not alive:
+		return
+	hp = maxf(0.0, hp - amount)
+	shake = 0.4
+	GameKit.hit_stop = 0.05
+	hit_timer = 0.3
+	_play("Hit_A")
+	get_tree().call_group("game", "update_health", hp)
+	if hp <= 0.0:
+		alive = false
+		_play("Death_A")
+		get_tree().call_group("game", "game_over")
 
 func _physics_process(dt: float) -> void:
+	if not alive:
+		return
 	if GameKit.hit_stop > 0.0:
 		GameKit.hit_stop -= dt
 		return
@@ -28,11 +61,14 @@ func _physics_process(dt: float) -> void:
 	var iv := Input.get_vector("move_left", "move_right", "move_back", "move_forward") + GameKit.touch_move
 	var wish := (fwd * iv.y + right * iv.x).normalized()
 	attack_cooldown -= dt
+	hit_timer -= dt
 	if dodge_timer > 0.0:
 		dodge_timer -= dt
 	elif Input.is_action_just_pressed("dodge") and wish.length() > 0.1:
 		dodge_timer = 0.22
 		dodge_dir = wish
+		shake = 0.18
+		_play("Dodge_Forward")
 	var speed := DODGE_SPEED if dodge_timer > 0.0 else SPEED
 	var horizontal := dodge_dir * speed if dodge_timer > 0.0 else wish * speed
 	if is_on_floor() and velocity.y < 0.0:
@@ -41,12 +77,26 @@ func _physics_process(dt: float) -> void:
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	move_and_slide()
+	model.rotation.y = yaw
+	if hit_timer <= 0.0:
+		if attack_cooldown > 0.2:
+			_play("1H_Melee_Attack_Chop")
+		elif wish.length() > 0.1:
+			_play("Running_A")
+		else:
+			_play("Idle")
 	var cam := get_viewport().get_camera_3d()
 	if cam != null:
-		cam.position = global_position + Vector3(0, 2.2, 0) - fwd * 4.5
+		var offset := Vector3(0, 2.2, 0) - fwd * 4.5
+		if shake > 0.0:
+			shake -= dt
+			offset += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * shake
+		cam.position = global_position + offset
 		cam.look_at(global_position + Vector3(0, 1.2, 0))
-	if Input.is_action_just_pressed("attack") and attack_cooldown <= 0.0:
-		attack_cooldown = 0.35
+	if Input.is_action_just_pressed("attack") and attack_cooldown <= 0.0 and hit_timer <= 0.0:
+		attack_cooldown = 0.4
+		_play("1H_Melee_Attack_Chop")
+		shake = 0.12
 		var query := PhysicsShapeQueryParameters3D.new()
 		var sphere := SphereShape3D.new()
 		sphere.radius = 2.4
