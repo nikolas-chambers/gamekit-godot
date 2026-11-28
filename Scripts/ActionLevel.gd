@@ -48,10 +48,14 @@ func _ready() -> void:
 		"res://Art/Textures/ConcreteMoss/concrete_moss_diff_1k.jpg",
 		"res://Art/Textures/ConcreteMoss/concrete_moss_nor_gl_1k.jpg", 0.12)
 	var iron := GameKit.color_material(Color(0.1, 0.09, 0.1), 0.35)
-	GameKit.ground(self, stone, 180.0)
+	GameKit.ground(self, stone, 90.0)
+	GameKit.solid_box(self, Vector3(0, 3, -40), Vector3(82, 6, 2), stone)
+	GameKit.solid_box(self, Vector3(0, 3, 40), Vector3(82, 6, 2), stone)
+	GameKit.solid_box(self, Vector3(-40, 3, 0), Vector3(2, 6, 82), stone)
+	GameKit.solid_box(self, Vector3(40, 3, 0), Vector3(2, 6, 82), stone)
 	for i in range(12):
 		var angle := float(i) / 12.0 * TAU
-		var column := GameKit.solid_box(self, Vector3(sin(angle) * 26.0, 2.5, cos(angle) * 26.0), Vector3(2.4, 5.0, 2.4), stone)
+		var column := GameKit.solid_box(self, Vector3(sin(angle) * 22.0, 2.5, cos(angle) * 22.0), Vector3(2.4, 5.0, 2.4), stone)
 		column.rotation.y = angle
 	for i in range(8):
 		var angle := float(i) / 8.0 * TAU
@@ -77,19 +81,45 @@ func _ready() -> void:
 		light.omni_range = 16.0
 		add_child(light)
 		torches.append({"light": light, "flame": flame, "seed": randf() * 10.0})
+	for i in range(24):
+		var x := randf_range(-34.0, 34.0)
+		var z := randf_range(-34.0, 34.0)
+		var size := randf_range(0.8, 2.2)
+		GameKit.solid_box(self, Vector3(x, size * 0.5, z), Vector3(size, size, size), stone)
+	for i in range(10):
+		var x := randf_range(-32.0, 32.0)
+		var z := randf_range(-32.0, 32.0)
+		var pillar := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.7
+		cyl.bottom_radius = 0.7
+		cyl.height = 4.0
+		pillar.mesh = cyl
+		pillar.material_override = stone
+		pillar.position = Vector3(x, 2.0, z)
+		add_child(pillar)
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var cshape := CylinderShape3D.new()
+		cshape.radius = 0.7
+		cshape.height = 4.0
+		shape.shape = cshape
+		body.add_child(shape)
+		body.position = Vector3(x, 2.0, z)
+		add_child(body)
 	var ambience := AudioStreamPlayer.new()
 	ambience.stream = _loop_stream("res://Audio/dungeon_ambience.wav")
 	ambience.volume_db = linear_to_db(maxf(GameKit.music_volume, 0.001)) - 13.0
 	ambience.autoplay = true
 	add_child(ambience)
 	var music := AudioStreamPlayer.new()
-	music.stream = _loop_stream("res://Audio/dungeon_music.wav")
+	music.stream = _loop_stream("res://Audio/metal_loop.wav")
 	music.volume_db = linear_to_db(maxf(GameKit.music_volume, 0.001)) - 19.0
 	music.autoplay = true
 	add_child(music)
 	var player := CharacterBody3D.new()
 	player.set_script(load("res://Scripts/ActionPlayer.gd"))
-	player.position = Vector3(0, 1.0, 6.0)
+	player.position = Vector3(0, 1.0, 14.0)
 	add_child(player)
 	cam = Camera3D.new()
 	cam.fov = 52.0
@@ -127,13 +157,13 @@ func _style_bar(bar: ProgressBar, color: Color) -> void:
 
 func spawn_exploration() -> void:
 	var clusters := [
-		Vector3(-11, 1, -16),
-		Vector3(9, 1, -25),
-		Vector3(-15, 1, -34),
-		Vector3(14, 1, -44),
-		Vector3(-6, 1, -54),
-		Vector3(18, 1, -64),
-		Vector3(-18, 1, -72)
+		Vector3(-12, 1, -6),
+		Vector3(11, 1, -13),
+		Vector3(-16, 1, -20),
+		Vector3(15, 1, -24),
+		Vector3(-8, 1, -29),
+		Vector3(10, 1, -32),
+		Vector3(-20, 1, -12)
 	]
 	for cluster in clusters:
 		var pack_size := 1 + randi() % 2

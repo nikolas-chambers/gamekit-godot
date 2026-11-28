@@ -32,6 +32,11 @@ func _ready() -> void:
 	model.position = Vector3(0, -0.9, 0)
 	add_child(model)
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var hand := model.find_child("handslot_r", true, false)
+	if hand != null:
+		var sword: Node = load("res://Models/sword_1handed.glb").instantiate()
+		sword.name = "Sword"
+		hand.add_child(sword)
 	_play("Idle")
 
 func _play(name: String, fallback: String = "") -> void:
@@ -115,12 +120,13 @@ func _physics_process(dt: float) -> void:
 	_play("1H_Melee_Attack_Chop" if combo == 0 else "1H_Melee_Attack_Slice_Horizontal")
 	get_tree().call_group("game", "sfx", "swing")
 	get_tree().call_group("game", "camera_shake", 0.18)
-	_spawn_sweep()
+	var facing := Vector3(sin(model.rotation.y), 0, cos(model.rotation.y))
+	_spawn_sweep(facing)
 	var query := PhysicsShapeQueryParameters3D.new()
 	var sphere := SphereShape3D.new()
-	sphere.radius = 2.8
+	sphere.radius = 2.2
 	query.shape = sphere
-	query.transform = Transform3D(Basis.IDENTITY, global_position + Vector3(0, 0.9, 0))
+	query.transform = Transform3D(Basis.IDENTITY, global_position + facing * 1.7 + Vector3(0, 0.9, 0))
 	query.exclude = [self]
 	var hits := get_world_3d().direct_space_state.intersect_shape(query, 32)
 	var crit: bool = combo == 0
@@ -133,24 +139,25 @@ func _physics_process(dt: float) -> void:
 			get_tree().call_group("game", "damage_number", col.global_position, int(damage), crit)
 			col.take_damage(damage)
 
-func _spawn_sweep() -> void:
-	var sweep := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 1.4
-	torus.outer_radius = 1.6
-	torus.rings = 12
-	torus.ring_segments = 24
-	sweep.mesh = torus
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.7, 0.25, 0.6)
-	mat.emission = Color(1.0, 0.5, 0.1)
-	mat.emission_energy_multiplier = 1.5
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sweep.material_override = mat
-	sweep.position = global_position + Vector3(0, 0.8, 0)
-	sweep.rotation.x = PI / 2.0
-	get_parent().add_child(sweep)
-	var tween := create_tween()
-	tween.tween_property(sweep, "scale", Vector3(1.6, 1.6, 1.6), 0.2)
-	tween.tween_callback(sweep.queue_free)
+func _spawn_sweep(facing: Vector3) -> void:
+	var right := Vector3(facing.z, 0, -facing.x)
+	for i in range(9):
+		var a := deg_to_rad(-70.0 + float(i) * 17.5)
+		var direction := (facing * cos(a) + right * sin(a)).normalized()
+		var spark := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.14
+		sphere.height = 0.28
+		spark.mesh = sphere
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(1.0, 0.72, 0.2)
+		mat.emission = Color(1.0, 0.5, 0.1)
+		mat.emission_energy_multiplier = 3.0
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		spark.material_override = mat
+		spark.position = global_position + Vector3(0, 1.0, 0) + direction * 1.4
+		get_parent().add_child(spark)
+		var tween := create_tween()
+		tween.tween_property(spark, "position", spark.position + direction * 1.8, 0.22)
+		tween.parallel().tween_property(spark, "scale", Vector3(0.2, 0.2, 0.2), 0.22)
+		tween.tween_callback(spark.queue_free)

@@ -121,6 +121,11 @@ func _show_options() -> void:
 	music.custom_minimum_size = Vector2(420, 50)
 	music.value_changed.connect(func(value): GameKit.music_volume = value)
 	box.add_child(music)
+	var music_label := Label.new()
+	music_label.text = "MUSIC VOLUME"
+	music_label.add_theme_font_size_override("font_size", 22)
+	music_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(music_label)
 	var sfx := HSlider.new()
 	sfx.min_value = 0.0
 	sfx.max_value = 1.0
@@ -129,6 +134,11 @@ func _show_options() -> void:
 	sfx.custom_minimum_size = Vector2(420, 50)
 	sfx.value_changed.connect(func(value): GameKit.sfx_volume = value)
 	box.add_child(sfx)
+	var sfx_label := Label.new()
+	sfx_label.text = "SFX VOLUME"
+	sfx_label.add_theme_font_size_override("font_size", 22)
+	sfx_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(sfx_label)
 	var back := Button.new()
 	back.text = "BACK"
 	back.custom_minimum_size = Vector2(420, 70)
