@@ -110,15 +110,14 @@ static func ground(parent: Node, mat: Material, size: float) -> void:
 
 static func environment(parent: Node, hdri: String, fog: Color, density: float) -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_TEXTURE
-	env.background_texture = load(hdri)
-	env.background_energy = 1.0
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = fog
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.45, 0.48, 0.56)
 	env.ambient_light_energy = 0.7
 	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_EXP2
-	env.fog_color = fog
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_light_color = fog
 	env.fog_density = density
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.glow_enabled = true
