@@ -11,7 +11,8 @@ func _ready() -> void:
 		["DODGE", "dodge", 0.66, 0.60, 0.79, 0.73, Color(0.35, 0.65, 1.0)],
 		["JUMP", "jump", 0.81, 0.60, 0.94, 0.73, Color(0.35, 1.0, 0.45)],
 		["ATK", "attack", 0.81, 0.76, 0.94, 0.97, Color(1.0, 0.35, 0.25)],
-		["RUN", "sprint", 0.66, 0.76, 0.79, 0.97, Color(1.0, 0.8, 0.25)]
+		["RUN", "sprint", 0.66, 0.76, 0.79, 0.97, Color(1.0, 0.8, 0.25)],
+		["TALK", "interact", 0.81, 0.40, 0.96, 0.55, Color(0.8, 0.4, 1.0)]
 	]
 	for def in defs:
 		var btn := Button.new()

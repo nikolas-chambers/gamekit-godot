@@ -87,7 +87,7 @@ func _start_game() -> void:
 	menu.queue_free()
 	menu = null
 	current = Node3D.new()
-	current.set_script(load("res://Scripts/ActionLevel.gd"))
+	current.set_script(load("res://Scripts/ZoneLevel.gd"))
 	add_child(current)
 	if OS.has_feature("mobile") and touch_layer == null:
 		touch_layer = TouchControls.new()

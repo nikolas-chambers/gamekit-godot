@@ -1,0 +1,388 @@
+extends Node3D
+
+var cam: Camera3D
+var player: CharacterBody3D
+var label: Label
+var gold_label: Label
+var health_bar: ProgressBar
+var dialogue: CanvasLayer
+var overlay: CanvasLayer
+var quest_state := 0
+var kills := 0
+var gold := 0
+const KILL_TARGET := 8
+const REWARD := 150
+var cam_shake := 0.0
+var running := true
+var torches: Array = []
+var loots: Array = []
+
+func _ready() -> void:
+	GameKit.setup_input()
+	add_to_group("zone")
+	add_to_group("game")
+	GameKit.quality(self)
+	_build_environment()
+	_build_ground()
+	_build_walls()
+	_build_props()
+	_build_lights()
+	_build_npcs()
+	_build_player()
+	_build_hud()
+	spawn_enemies()
+	PlayMusic()
+
+func _build_environment() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.035, 0.025, 0.035)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.18, 0.16, 0.2)
+	env.ambient_light_energy = 0.5
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_light_color = Color(0.05, 0.035, 0.045)
+	env.fog_density = 0.018
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.glow_enabled = true
+	env.glow_intensity = 0.7
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+
+func _load(path: String) -> Node:
+	var packed: PackedScene = load(path)
+	return packed.instantiate()
+
+func _instance(path: String, pos: Vector3, rotation_y: float, scale: float) -> Node3D:
+	var node: Node3D = _load(path)
+	node.position = pos
+	node.rotation.y = rotation_y
+	node.scale = Vector3(scale, scale, scale)
+	add_child(node)
+	return node
+
+func _build_ground() -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(100, 2, 120)
+	shape.shape = box
+	body.add_child(shape)
+	body.position = Vector3(0, -1.05, -6)
+	add_child(body)
+	var floor_path := "res://Assets/Packs/kaykit-dungeon-remastered/floor_dirt_large.glb"
+	for x in range(-12, 13, 4):
+		for z in range(-32, 45, 4):
+			_instance(floor_path, Vector3(float(x), 0.0, float(z)), 0.0, 1.0)
+
+func _wall_collision(pos: Vector3, rot: float) -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(4.0, 4.0, 1.0)
+	shape.shape = box
+	body.add_child(shape)
+	body.position = pos
+	body.rotation.y = rot
+	add_child(body)
+
+func _build_walls() -> void:
+	var wall_path := "res://Assets/Packs/kaykit-dungeon-remastered/wall.glb"
+	for z in range(-28, 25, 4):
+		for side in [-1, 1]:
+			var pos := Vector3(float(side) * 10.0, 2.0, float(z))
+			_instance(wall_path, pos, PI / 2.0, 1.0)
+			_wall_collision(pos, PI / 2.0)
+	for i in range(22):
+		var x := -44.0 + float(i) * 4.0
+		for z in [-52.0, 48.0]:
+			var pos := Vector3(x, 2.0, z)
+			_instance(wall_path, pos, 0.0, 1.0)
+			_wall_collision(pos, 0.0)
+	for i in range(24):
+		var z := -50.0 + float(i) * 4.0
+		for x in [-46.0, 46.0]:
+			var pos := Vector3(x, 2.0, z)
+			_instance(wall_path, pos, PI / 2.0, 1.0)
+			_wall_collision(pos, PI / 2.0)
+
+func _build_props() -> void:
+	var gravestones := ["cross.glb", "cross_column.glb", "crypt.glb", "crypt_a.glb"]
+	var treasures := ["barrel.glb", "anvil.glb", "bench.glb", "chest_wood.glb", "coin_pile.glb"]
+	for i in range(24):
+		var path: String = "res://Assets/Packs/kenney-graveyard-kit/" + gravestones[i % gravestones.size()]
+		var side := 1 if i % 2 == 0 else -1
+		_instance(path, Vector3(float(side) * (12.0 + randf() * 10.0), 0.0, float(randi() % 70 - 30)), randf() * TAU, randf_range(0.8, 1.4))
+	for i in range(20):
+		var path: String = "res://Assets/Packs/quaternius-fantasy-props-megakit/" + treasures[i % treasures.size()]
+		_instance(path, Vector3(randf_range(-9.0, 9.0), 0.0, randf_range(-26.0, 22.0)), randf() * TAU, randf_range(0.7, 1.2))
+	for i in range(8):
+		var x := 0.0
+		var z := 16.0 - float(i) * 7.0
+		_instance("res://Assets/Packs/kaykit-dungeon-remastered/pillar.glb", Vector3(x - 6.0, 0, z), 0.0, 1.0)
+		_instance("res://Assets/Packs/kaykit-dungeon-remastered/pillar.glb", Vector3(x + 6.0, 0, z), 0.0, 1.0)
+
+func _build_lights() -> void:
+	for i in range(7):
+		var z := 18.0 - float(i) * 8.0
+		for side in [-1, 1]:
+			var pos := Vector3(float(side) * 8.8, 1.2, z)
+			_instance("res://Assets/Packs/kaykit-dungeon-remastered/torch_lit.glb", pos, 0.0, 1.0)
+			var light := OmniLight3D.new()
+			light.position = pos + Vector3(0, 1.0, 0)
+			light.light_color = Color(1.0, 0.48, 0.14)
+			light.light_energy = 2.4
+			light.omni_range = 14.0
+			add_child(light)
+			torches.append({"light": light, "seed": randf() * 10.0})
+	var moon := DirectionalLight3D.new()
+	moon.light_energy = 0.35
+	moon.light_color = Color(0.5, 0.6, 0.9)
+	moon.rotation_degrees = Vector3(-60, 25, 0)
+	moon.shadow_enabled = true
+	add_child(moon)
+	var ambience := AudioStreamPlayer.new()
+	ambience.stream = _loop_stream("res://Audio/dungeon_ambience.wav")
+	ambience.volume_db = linear_to_db(maxf(GameKit.music_volume, 0.001)) - 13.0
+	ambience.autoplay = true
+	add_child(ambience)
+	var music := AudioStreamPlayer.new()
+	music.stream = _loop_stream("res://Audio/metal_loop.wav")
+	music.volume_db = linear_to_db(maxf(GameKit.music_volume, 0.001)) - 20.0
+	music.autoplay = true
+	add_child(music)
+
+func _loop_stream(path: String) -> AudioStreamWAV:
+	var stream: AudioStreamWAV = load(path)
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = int(stream.data.size() / 2) - 1
+	return stream
+
+func _build_npcs() -> void:
+	var giver := StaticBody3D.new()
+	giver.set_script(load("res://Scripts/Npc.gd"))
+	giver.position = Vector3(0, 0, 30)
+	giver.set("display_name", "ELDER MARA")
+	giver.set("kind", "giver")
+	add_child(giver)
+	var keeper := StaticBody3D.new()
+	keeper.set_script(load("res://Scripts/Npc.gd"))
+	keeper.position = Vector3(0, 0, -34)
+	keeper.set("display_name", "WARDEN HOLLOW")
+	keeper.set("kind", "turnin")
+	add_child(keeper)
+
+func _build_player() -> void:
+	player = CharacterBody3D.new()
+	player.set_script(load("res://Scripts/ActionPlayer.gd"))
+	player.position = Vector3(0, 1, 24)
+	add_child(player)
+	cam = Camera3D.new()
+	cam.fov = 52.0
+	cam.current = true
+	add_child(cam)
+
+func _build_hud() -> void:
+	var canvas := CanvasLayer.new()
+	add_child(canvas)
+	label = GameKit.hud(canvas, "QUEST - speak to Elder Mara")
+	gold_label = GameKit.hud(canvas, "GOLD 0")
+	gold_label.position = Vector2(24, 56)
+	var hint := GameKit.hud(canvas, "JOYSTICK move  /  ATK slash  /  TALK to NPCs")
+	hint.position = Vector2(24, 88)
+	health_bar = ProgressBar.new()
+	health_bar.max_value = 200.0
+	health_bar.value = 200.0
+	health_bar.custom_minimum_size = Vector2(360, 34)
+	health_bar.position = Vector2(24, 126)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.72, 0.12, 0.12)
+	health_bar.add_theme_stylebox_override("fill", fill)
+	canvas.add_child(health_bar)
+
+func spawn_enemies() -> void:
+	var packs := [
+		Vector3(-5, 1, 8), Vector3(5, 1, -2), Vector3(-6, 1, -12),
+		Vector3(6, 1, -20), Vector3(-4, 1, -27), Vector3(5, 1, -30)
+	]
+	for cluster in packs:
+		var count := 1 + randi() % 2
+		for i in range(count):
+			var enemy := CharacterBody3D.new()
+			enemy.set_script(load("res://Scripts/ActionEnemy.gd"))
+			enemy.position = cluster + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))
+			add_child(enemy)
+
+func PlayMusic() -> void:
+	pass
+
+func sfx(name: String) -> void:
+	var path: String = "res://Audio/" + name + ".wav"
+	if not FileAccess.file_exists(path):
+		return
+	var player_audio := AudioStreamPlayer.new()
+	player_audio.stream = load(path)
+	player_audio.volume_db = linear_to_db(maxf(GameKit.sfx_volume, 0.001))
+	add_child(player_audio)
+	player_audio.play()
+	player_audio.finished.connect(player_audio.queue_free)
+
+func camera_shake(amount: float) -> void:
+	cam_shake = maxf(cam_shake, amount)
+
+func update_health(value: float) -> void:
+	if health_bar != null:
+		health_bar.value = value
+
+func damage_number(pos: Vector3, value: int, crit: bool) -> void:
+	var text := Label3D.new()
+	text.text = str(value)
+	text.font_size = 88 if crit else 64
+	text.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	text.position = pos + Vector3(0, 2.2, 0)
+	text.modulate = Color(1.0, 0.55, 0.1) if crit else Color(1, 1, 1)
+	add_child(text)
+	var tween := create_tween()
+	tween.tween_property(text, "position", text.position + Vector3(0, 1.5, 0), 0.55)
+	tween.parallel().tween_property(text, "modulate:a", 0.0, 0.55)
+	tween.tween_callback(text.queue_free)
+
+func enemy_down(enemy: Node, pos: Vector3) -> void:
+	kills += 1
+	if quest_state == 1 and label != null:
+		label.text = "QUEST - clear the ruins (%d/%d)" % [kills, KILL_TARGET]
+	if quest_state == 1 and kills >= KILL_TARGET:
+		quest_state = 2
+		if label != null:
+			label.text = "QUEST - return to Warden Hollow"
+		sfx("victory")
+	if randf() < 0.5:
+		_spawn_loot(pos, false)
+
+func _spawn_loot(pos: Vector3, rare: bool) -> void:
+	var orb := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.22 if not rare else 0.32
+	sphere.height = 0.44 if not rare else 0.64
+	orb.mesh = sphere
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.2, 1.0, 0.5) if not rare else Color(1.0, 0.75, 0.1)
+	mat.emission = mat.albedo_color
+	mat.emission_energy_multiplier = 3.0
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	orb.material_override = mat
+	orb.position = pos + Vector3(0, 0.6, 0)
+	add_child(orb)
+	loots.append(orb)
+
+func npc_interacted(npc: Node) -> void:
+	if npc.get("kind") == "giver":
+		if quest_state == 0:
+			quest_state = 1
+			_show_dialogue("ELDER MARA", "The ruins below have awakened. Clear the undead from the old road, then return to Warden Hollow at the far outpost. Your reward is 150 gold.")
+			if label != null:
+				label.text = "QUEST - clear the ruins (0/%d)" % KILL_TARGET
+		else:
+			_show_dialogue("ELDER MARA", "The dead walk the old road. Warden Hollow waits beyond the ruins.")
+	else:
+		if quest_state >= 3:
+			_show_dialogue("WARDEN HOLLOW", "The road is safe again. Rest here, traveler.")
+		elif quest_state == 2:
+			quest_state = 3
+			gold += REWARD
+			if gold_label != null:
+				gold_label.text = "GOLD %d" % gold
+			sfx("victory")
+			_show_dialogue("WARDEN HOLLOW", "You cleared the old road. The village is safe. Here is your reward: 150 gold.")
+			if label != null:
+				label.text = "QUEST COMPLETE - +150 GOLD"
+		else:
+			_show_dialogue("WARDEN HOLLOW", "I will reward you once the ruins are clear.")
+
+func _show_dialogue(speaker: String, text: String) -> void:
+	dialogue = CanvasLayer.new()
+	add_child(dialogue)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.75)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dialogue.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dialogue.add_child(center)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	center.add_child(box)
+	var name_label := Label.new()
+	name_label.text = speaker
+	name_label.add_theme_font_size_override("font_size", 36)
+	name_label.add_theme_color_override("font_color", Color(0.95, 0.62, 0.22))
+	box.add_child(name_label)
+	var body := Label.new()
+	body.text = text
+	body.custom_minimum_size = Vector2(760, 0)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_theme_font_size_override("font_size", 24)
+	box.add_child(body)
+	var close := Button.new()
+	close.text = "CLOSE"
+	close.custom_minimum_size = Vector2(300, 70)
+	close.pressed.connect(func(): dialogue.queue_free(); dialogue = null)
+	box.add_child(close)
+
+func _process(dt: float) -> void:
+	if not running or player == null or cam == null:
+		return
+	var target: Vector3 = player.global_position
+	var offset := Vector3(0, 12.0, 9.5)
+	if cam_shake > 0.0:
+		cam_shake -= dt
+		offset += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * cam_shake
+	cam.position = target + offset
+	cam.look_at(target + Vector3(0, 1.0, 0))
+	for t in torches:
+		t["light"].light_energy = 2.2 + sin(Time.get_ticks_msec() * 0.006 + t["seed"]) * 0.5
+	for i in range(loots.size() - 1, -1, -1):
+		var orb = loots[i]
+		if not is_instance_valid(orb):
+			loots.remove_at(i)
+			continue
+		orb.rotation.y += dt * 2.0
+		if orb.global_position.distance_to(target) < 1.6:
+			if player.has_method("take_damage"):
+				player.hp = minf(player.max_hp, player.hp + 20.0)
+				update_health(player.hp)
+			gold += 5
+			if gold_label != null:
+				gold_label.text = "GOLD %d" % gold
+			orb.queue_free()
+			loots.remove_at(i)
+	if Input.is_action_just_pressed("interact"):
+		_try_interact()
+
+func _try_interact() -> void:
+	for npc in get_tree().get_nodes_in_group("npc"):
+		if npc.global_position.distance_to(player.global_position) < 3.5:
+			npc.interact()
+			return
+
+func game_over() -> void:
+	running = false
+	sfx("death")
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(center)
+	var box := VBoxContainer.new()
+	center.add_child(box)
+	var title := Label.new()
+	title.text = "YOU DIED"
+	title.add_theme_font_size_override("font_size", 72)
+	box.add_child(title)
+	var btn := Button.new()
+	btn.text = "RESTART"
+	btn.pressed.connect(func(): get_tree().change_scene_to_file("res://Main.tscn"))
+	box.add_child(btn)

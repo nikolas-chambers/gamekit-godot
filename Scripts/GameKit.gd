@@ -61,6 +61,7 @@ static func setup_input() -> void:
 		"look_up": [axis(JOY_AXIS_RIGHT_Y, -1.0)],
 		"look_down": [axis(JOY_AXIS_RIGHT_Y, 1.0)],
 		"jump": [key(KEY_SPACE), button(JOY_BUTTON_A)],
+		"interact": [key(KEY_E), button(JOY_BUTTON_Y)],
 		"attack": [key(KEY_J), mouse_button(MOUSE_BUTTON_LEFT), button(JOY_BUTTON_X)],
 		"dodge": [key(KEY_K), button(JOY_BUTTON_B)],
 		"sprint": [key(KEY_SHIFT), button(JOY_BUTTON_RIGHT_SHOULDER)]
