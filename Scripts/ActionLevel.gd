@@ -78,10 +78,15 @@ func _ready() -> void:
 		add_child(light)
 		torches.append({"light": light, "flame": flame, "seed": randf() * 10.0})
 	var ambience := AudioStreamPlayer.new()
-	ambience.stream = load("res://Audio/ambience.wav")
-	ambience.volume_db = -18.0
+	ambience.stream = _loop_stream("res://Audio/dungeon_ambience.wav")
+	ambience.volume_db = -13.0
 	ambience.autoplay = true
 	add_child(ambience)
+	var music := AudioStreamPlayer.new()
+	music.stream = _loop_stream("res://Audio/dungeon_music.wav")
+	music.volume_db = -19.0
+	music.autoplay = true
+	add_child(music)
 	var player := CharacterBody3D.new()
 	player.set_script(load("res://Scripts/ActionPlayer.gd"))
 	player.position = Vector3(0, 1.0, 6.0)
@@ -149,13 +154,20 @@ func spawn_exploration() -> void:
 	if wave_label != null:
 		wave_label.text = "EXPLORE - %d enemies remain" % enemies.size()
 
+func _loop_stream(path: String) -> AudioStreamWAV:
+	var stream: AudioStreamWAV = load(path)
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = int(stream.data.size() / 2) - 1
+	return stream
+
 func sfx(name: String) -> void:
 	var path: String = "res://Audio/" + name + ".wav"
 	if not FileAccess.file_exists(path):
 		return
 	var player := AudioStreamPlayer.new()
 	player.stream = load(path)
-	player.volume_db = -8.0
+	player.volume_db = 0.0
 	add_child(player)
 	player.play()
 	player.finished.connect(player.queue_free)

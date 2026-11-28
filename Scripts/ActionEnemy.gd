@@ -10,6 +10,7 @@ var leash := 12.0
 var attack_cd := 0.0
 var anim: AnimationPlayer
 var model: Node3D
+var is_zombie := false
 
 func _ready() -> void:
 	add_to_group("enemy")
@@ -19,26 +20,43 @@ func _ready() -> void:
 	capsule.height = 1.8
 	shape.shape = capsule
 	add_child(shape)
-	var path: String = "res://Models/minion-a01.glb" if randi() % 2 == 0 else "res://Models/minion-b01.glb"
-	model = load(path).instantiate()
-	model.scale = Vector3(2.4, 2.4, 2.4)
-	model.position = Vector3(0, -0.8, 0)
+	var options := ["skeleton_minion", "skeleton_warrior", "kenney_zombie"]
+	var model_name: String = options[randi() % options.size()]
+	is_zombie = model_name == "kenney_zombie"
+	model = load("res://Models/" + model_name + ".glb").instantiate()
+	if is_zombie:
+		model.scale = Vector3(2.8, 2.8, 2.8)
+		model.position = Vector3(0, -0.6, 0)
+	else:
+		model.scale = Vector3(0.85, 0.85, 0.85)
+		model.position = Vector3(0, -0.95, 0)
 	add_child(model)
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	if anim != null and anim.has_animation("movement"):
-		anim.play("movement")
+	_play("idle", "Idle")
 	target = get_tree().get_first_node_in_group("player")
 	home = global_position
+
+func _play(primary: String, fallback: String) -> void:
+	if anim == null:
+		return
+	var chosen := fallback
+	if anim.has_animation(primary):
+		chosen = primary
+	elif not anim.has_animation(fallback):
+		return
+	if anim.current_animation != chosen:
+		anim.play(chosen, 0.15)
 
 func take_damage(amount: float) -> void:
 	hp -= amount
 	aggro = true
 	get_tree().call_group("game", "sfx", "hit")
 	var tween := create_tween()
-	tween.tween_property(model, "scale", Vector3(2.9, 1.9, 2.9), 0.06)
-	tween.tween_property(model, "scale", Vector3(2.4, 2.4, 2.4), 0.12)
+	tween.tween_property(model, "scale", model.scale * Vector3(1.15, 0.85, 1.15), 0.06)
+	tween.tween_property(model, "scale", Vector3(0.85, 0.85, 0.85) if not is_zombie else Vector3(2.8, 2.8, 2.8), 0.12)
 	if hp > 0.0:
 		return
+	_play("die", "Death_A")
 	get_tree().call_group("game", "sfx", "death")
 	get_tree().call_group("game", "enemy_down", self, global_position)
 	queue_free()
@@ -52,23 +70,30 @@ func _physics_process(dt: float) -> void:
 		aggro = true
 	elif aggro and global_position.distance_to(home) > leash:
 		aggro = false
-	var destination := home
-	if aggro:
-		destination = target.global_position
+	var destination := home if not aggro else target.global_position
 	var to := destination - global_position
 	var planar := Vector3(to.x, 0, to.z)
 	var far := planar.length()
-	var velocity_goal := Vector3.ZERO
+	var moving := false
 	if far > 1.7:
-		velocity_goal = planar.normalized() * (3.0 if aggro else 1.6)
+		var speed := 3.0 if aggro else 1.4
+		velocity.x = planar.normalized().x * speed
+		velocity.z = planar.normalized().z * speed
 		model.rotation.y = atan2(planar.x, planar.z)
-	velocity.x = velocity_goal.x
-	velocity.z = velocity_goal.z
+		moving = true
+	else:
+		velocity.x = 0.0
+		velocity.z = 0.0
 	if is_on_floor() and velocity.y < 0.0:
 		velocity.y = -1.0
 	velocity.y -= 18.0 * dt
 	move_and_slide()
+	if moving:
+		_play("walking", "Running_A")
+	else:
+		_play("idle", "Idle")
 	if aggro and dist <= 1.8 and attack_cd <= 0.0:
 		attack_cd = 2.0
+		_play("attack-melee-left", "1H_Melee_Attack_Chop")
 		if target.has_method("take_damage"):
 			target.take_damage(6.0)
