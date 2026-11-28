@@ -9,12 +9,10 @@ static var hit_stop := 0.0
 
 static func press_touch(action: String) -> void:
 	touch_flags[action] = true
-	if action == "sprint":
-		touch_held[action] = true
+	touch_held[action] = true
 
 static func release_touch(action: String) -> void:
-	if action == "sprint":
-		touch_held[action] = false
+	touch_held[action] = false
 
 static func consume_touch(action: String) -> bool:
 	if touch_flags.get(action, false):

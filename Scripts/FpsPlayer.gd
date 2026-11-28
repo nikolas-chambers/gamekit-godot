@@ -25,11 +25,11 @@ func _ready() -> void:
 
 func _physics_process(dt: float) -> void:
 	var look := GameKit.consume_look()
-	yaw += look.x * 0.0022
+	yaw -= look.x * 0.0022
 	pitch = clampf(pitch - look.y * 0.0022, -1.2, 1.2)
 	rotation.y = yaw
 	cam.rotation.x = pitch
-	var fwd := Vector3(sin(yaw), 0, cos(yaw))
+	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
 	var right := Vector3(cos(yaw), 0, -sin(yaw))
 	var iv := Input.get_vector("move_left", "move_right", "move_back", "move_forward") + GameKit.touch_move
 	var sprinting := Input.is_action_pressed("sprint") or GameKit.held_touch("sprint")
@@ -38,16 +38,18 @@ func _physics_process(dt: float) -> void:
 	if is_on_floor():
 		if velocity.y < 0.0:
 			velocity.y = -1.0
-		if Input.is_action_just_pressed("jump") or GameKit.consume_touch("jump"):
+		if Input.is_action_just_pressed("jump") or GameKit.touch_flags.get("jump", false):
+			GameKit.touch_flags["jump"] = false
 			velocity.y = JUMP
 	velocity.y -= 18.0 * dt
 	velocity.x = wish.x * speed
 	velocity.z = wish.z * speed
 	move_and_slide()
 	fire_timer -= dt
-	var firing := Input.is_action_pressed("attack") or GameKit.consume_touch("attack")
+	var firing: bool = Input.is_action_pressed("attack") or GameKit.held_touch("attack") or GameKit.touch_flags.get("attack", false)
 	if not firing or fire_timer > 0.0:
 		return
+	GameKit.touch_flags["attack"] = false
 	fire_timer = 0.14
 	var from := cam.global_position
 	var dir := -cam.global_transform.basis.z

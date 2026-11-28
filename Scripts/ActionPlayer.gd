@@ -56,17 +56,18 @@ func _physics_process(dt: float) -> void:
 		GameKit.hit_stop -= dt
 		return
 	var look := GameKit.consume_look()
-	yaw += look.x * 0.0025
+	yaw -= look.x * 0.0025
 	var fwd := Vector3(sin(yaw), 0, cos(yaw))
-	var right := Vector3(cos(yaw), 0, -sin(yaw))
+	var right := Vector3(-cos(yaw), 0, sin(yaw))
 	var iv := Input.get_vector("move_left", "move_right", "move_back", "move_forward") + GameKit.touch_move
 	var wish := (fwd * iv.y + right * iv.x).normalized()
 	attack_cooldown -= dt
 	hit_timer -= dt
-	var dodge_pressed := Input.is_action_just_pressed("dodge") or GameKit.consume_touch("dodge")
+	var dodge_pressed: bool = Input.is_action_just_pressed("dodge") or GameKit.touch_flags.get("dodge", false)
 	if dodge_timer > 0.0:
 		dodge_timer -= dt
-	elif dodge_pressed and wish.length() > 0.1:
+	elif dodge_pressed and wish.length() > 0.1 and dodge_timer <= 0.0:
+		GameKit.touch_flags["dodge"] = false
 		dodge_timer = 0.22
 		dodge_dir = wish
 		shake = 0.18
@@ -96,9 +97,10 @@ func _physics_process(dt: float) -> void:
 			offset += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * shake
 		cam.position = global_position + offset
 		cam.look_at(global_position + Vector3(0, 1.2, 0))
-	var attack_pressed := Input.is_action_just_pressed("attack") or GameKit.consume_touch("attack")
+	var attack_pressed: bool = Input.is_action_just_pressed("attack") or GameKit.touch_flags.get("attack", false)
 	if attack_pressed and attack_cooldown <= 0.0 and hit_timer <= 0.0:
-		attack_cooldown = 0.4
+		GameKit.touch_flags["attack"] = false
+		attack_cooldown = 0.28
 		_play("1H_Melee_Attack_Chop")
 		shake = 0.12
 		get_tree().call_group("game", "sfx", "swing")
