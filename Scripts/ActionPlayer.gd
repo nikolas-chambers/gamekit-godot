@@ -1,16 +1,16 @@
 extends CharacterBody3D
 
-const SPEED := 6.0
-const DODGE_SPEED := 15.0
+const SPEED := 7.0
+const DASH_SPEED := 19.0
 
-var yaw := 0.0
-var hp := 100.0
+var hp := 140.0
+var max_hp := 140.0
 var alive := true
-var attack_cooldown := 0.0
-var dodge_timer := 0.0
-var dodge_dir := Vector3.ZERO
-var hit_timer := 0.0
-var shake := 0.0
+var attack_cd := 0.0
+var dash_time := 0.0
+var dash_dir := Vector3.ZERO
+var hit_time := 0.0
+var combo := 0
 var anim: AnimationPlayer
 var model: Node3D
 
@@ -18,7 +18,7 @@ func _ready() -> void:
 	add_to_group("player")
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.4
+	capsule.radius = 0.45
 	capsule.height = 1.8
 	shape.shape = capsule
 	add_child(shape)
@@ -32,16 +32,16 @@ func _ready() -> void:
 
 func _play(name: String) -> void:
 	if anim != null and anim.has_animation(name) and anim.current_animation != name:
-		anim.play(name, 0.15)
+		anim.play(name, 0.12)
 
 func take_damage(amount: float) -> void:
 	if not alive:
 		return
 	hp = maxf(0.0, hp - amount)
-	shake = 0.4
+	hit_time = 0.3
 	GameKit.hit_stop = 0.05
-	hit_timer = 0.3
 	get_tree().call_group("game", "sfx", "hurt")
+	get_tree().call_group("game", "camera_shake", 0.5)
 	_play("Hit_A")
 	get_tree().call_group("game", "update_health", hp)
 	if hp <= 0.0:
@@ -55,83 +55,74 @@ func _physics_process(dt: float) -> void:
 	if GameKit.hit_stop > 0.0:
 		GameKit.hit_stop -= dt
 		return
-	var look := GameKit.consume_look()
-	yaw -= look.x * 0.0025
-	var fwd := Vector3(sin(yaw), 0, cos(yaw))
-	var right := Vector3(-cos(yaw), 0, sin(yaw))
 	var iv := Input.get_vector("move_left", "move_right", "move_back", "move_forward") + GameKit.touch_move
-	var wish := (fwd * iv.y + right * iv.x).normalized()
-	attack_cooldown -= dt
-	hit_timer -= dt
-	var dodge_pressed: bool = Input.is_action_just_pressed("dodge") or GameKit.touch_flags.get("dodge", false)
-	if dodge_timer > 0.0:
-		dodge_timer -= dt
-	elif dodge_pressed and wish.length() > 0.1 and dodge_timer <= 0.0:
+	var wish := (Vector3(0, 0, -1) * iv.y + Vector3(1, 0, 0) * iv.x).normalized()
+	attack_cd -= dt
+	hit_time -= dt
+	var dodge := Input.is_action_just_pressed("dodge") or GameKit.touch_flags.get("dodge", false)
+	if dodge and wish.length() > 0.1 and dash_time <= 0.0:
 		GameKit.touch_flags["dodge"] = false
-		dodge_timer = 0.22
-		dodge_dir = wish
-		shake = 0.18
+		dash_time = 0.2
+		dash_dir = wish
 		get_tree().call_group("game", "sfx", "dodge")
-		_play("Dodge_Forward")
-	var speed := DODGE_SPEED if dodge_timer > 0.0 else SPEED
-	var horizontal := dodge_dir * speed if dodge_timer > 0.0 else wish * speed
+	if dash_time > 0.0:
+		dash_time -= dt
 	if is_on_floor() and velocity.y < 0.0:
 		velocity.y = -1.0
 	velocity.y -= 18.0 * dt
-	velocity.x = horizontal.x
-	velocity.z = horizontal.z
+	var speed := DASH_SPEED if dash_time > 0.0 else SPEED
+	var move := dash_dir if dash_time > 0.0 else wish
+	velocity.x = move.x * speed
+	velocity.z = move.z * speed
 	move_and_slide()
-	model.rotation.y = yaw
-	if hit_timer <= 0.0:
-		if attack_cooldown > 0.2:
-			_play("1H_Melee_Attack_Chop")
+	if wish.length() > 0.1:
+		model.rotation.y = atan2(wish.x, wish.z)
+	if hit_time <= 0.0:
+		if attack_cd > 0.28:
+			_play("1H_Melee_Attack_Slice_Diagonal")
 		elif wish.length() > 0.1:
 			_play("Running_A")
 		else:
 			_play("Idle")
-	var cam := get_viewport().get_camera_3d()
-	if cam != null:
-		var offset := Vector3(0, 2.2, 0) - fwd * 4.5
-		if shake > 0.0:
-			shake -= dt
-			offset += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * shake
-		cam.position = global_position + offset
-		cam.look_at(global_position + Vector3(0, 1.2, 0))
-	var attack_pressed: bool = Input.is_action_just_pressed("attack") or GameKit.touch_flags.get("attack", false)
-	if attack_pressed and attack_cooldown <= 0.0 and hit_timer <= 0.0:
-		GameKit.touch_flags["attack"] = false
-		attack_cooldown = 0.28
-		_play("1H_Melee_Attack_Chop")
-		shake = 0.12
-		get_tree().call_group("game", "sfx", "swing")
-		_spawn_sweep(fwd)
-		var query := PhysicsShapeQueryParameters3D.new()
-		var sphere := SphereShape3D.new()
-		sphere.radius = 2.4
-		query.shape = sphere
-		query.transform = Transform3D(Basis.IDENTITY, global_position + fwd * 1.2 + Vector3.UP)
-		var hits := get_world_3d().direct_space_state.intersect_shape(query, 16)
-		for hit in hits:
-			var col = hit["collider"]
-			if col != null and col.has_method("take_damage"):
-				col.take_damage(25.0)
+	var attack := Input.is_action_just_pressed("attack") or GameKit.touch_flags.get("attack", false)
+	if not attack or attack_cd > 0.0 or hit_time > 0.0:
+		return
+	GameKit.touch_flags["attack"] = false
+	attack_cd = 0.42
+	combo = (combo + 1) % 3
+	_play("1H_Melee_Attack_Chop" if combo == 0 else "1H_Melee_Attack_Slice_Horizontal")
+	get_tree().call_group("game", "sfx", "swing")
+	get_tree().call_group("game", "camera_shake", 0.18)
+	_spawn_sweep()
+	var query := PhysicsShapeQueryParameters3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 2.8
+	query.shape = sphere
+	query.transform = Transform3D(Basis.IDENTITY, global_position + Vector3(0, 0.9, 0))
+	var hits := get_world_3d().direct_space_state.intersect_shape(query, 32)
+	for hit in hits:
+		var col = hit["collider"]
+		if col != null and col.has_method("take_damage"):
+			col.take_damage(36.0)
 
-func _spawn_sweep(fwd: Vector3) -> void:
+func _spawn_sweep() -> void:
 	var sweep := MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = 1.1
-	torus.outer_radius = 1.3
+	torus.inner_radius = 1.4
+	torus.outer_radius = 1.6
 	torus.rings = 12
 	torus.segments = 24
 	sweep.mesh = torus
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.75, 0.95, 1.0, 0.55)
+	mat.albedo_color = Color(1.0, 0.7, 0.25, 0.6)
+	mat.emission = Color(1.0, 0.5, 0.1)
+	mat.emission_energy_multiplier = 1.5
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sweep.material_override = mat
-	sweep.position = global_position + fwd * 1.3 + Vector3(0, 1.1, 0)
-	sweep.look_at(sweep.position + fwd)
+	sweep.position = global_position + Vector3(0, 0.8, 0)
+	sweep.rotation.x = PI / 2.0
 	get_parent().add_child(sweep)
 	var tween := create_tween()
-	tween.tween_property(sweep, "scale", Vector3(1.5, 1.5, 1.5), 0.18)
+	tween.tween_property(sweep, "scale", Vector3(1.6, 1.6, 1.6), 0.2)
 	tween.tween_callback(sweep.queue_free)

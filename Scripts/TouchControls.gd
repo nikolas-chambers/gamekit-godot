@@ -6,16 +6,40 @@ func _ready() -> void:
 	add_child(joystick)
 	var look := LookZone.new()
 	add_child(look)
-	var pad := ActionPad.new()
-	add_child(pad)
+	var defs := [
+		["DODGE", "dodge", 0.70, 0.66, 0.82, 0.78],
+		["JUMP", "jump", 0.84, 0.66, 0.96, 0.78],
+		["ATK", "attack", 0.84, 0.80, 0.96, 0.96],
+		["RUN", "sprint", 0.70, 0.80, 0.82, 0.96]
+	]
+	for def in defs:
+		var btn := Button.new()
+		btn.text = def[0]
+		btn.add_theme_font_size_override("font_size", 26)
+		btn.modulate = Color(0.5, 0.85, 1.0, 0.9)
+		btn.anchor_left = def[2]
+		btn.anchor_top = def[3]
+		btn.anchor_right = def[4]
+		btn.anchor_bottom = def[5]
+		btn.offset_left = 0.0
+		btn.offset_top = 0.0
+		btn.offset_right = 0.0
+		btn.offset_bottom = 0.0
+		add_child(btn)
+		btn.button_down.connect(func(action = def[1]): GameKit.press_touch(action))
+		btn.button_up.connect(func(action = def[1]): GameKit.release_touch(action))
 
 class JoystickZone extends Control:
 	var origin := Vector2.ZERO
 	var active := false
 
 	func _ready() -> void:
-		set_anchors_preset(Control.PRESET_FULL_RECT)
+		anchor_left = 0.0
+		anchor_top = 0.0
 		anchor_right = 0.45
+		anchor_bottom = 1.0
+		offset_left = 0.0
+		offset_top = 0.0
 		offset_right = 0.0
 		offset_bottom = 0.0
 		mouse_filter = Control.MOUSE_FILTER_STOP
@@ -37,18 +61,21 @@ class JoystickZone extends Control:
 			accept_event()
 
 	func _draw() -> void:
-		var center: Vector2 = origin if active else Vector2(140.0, get_size().y - 200.0)
-		draw_circle(center, 88.0, Color(1, 1, 1, 0.14))
-		draw_circle(center, 32.0, Color(1, 1, 1, 0.32))
+		var s: Vector2 = get_size()
+		var center: Vector2 = origin if active else Vector2(s.x * 0.35, s.y * 0.68)
+		draw_circle(center, 82.0, Color(1, 1, 1, 0.14))
+		draw_circle(center, 30.0, Color(1, 1, 1, 0.32))
 		if active:
-			draw_circle(center + GameKit.touch_move * 76.0, 30.0, Color(0.4, 0.85, 1.0, 0.75))
+			draw_circle(center + GameKit.touch_move * 74.0, 28.0, Color(0.4, 0.85, 1.0, 0.75))
 
 class LookZone extends Control:
 	func _ready() -> void:
-		set_anchors_preset(Control.PRESET_FULL_RECT)
 		anchor_left = 0.45
-		anchor_bottom = 0.62
+		anchor_top = 0.0
+		anchor_right = 1.0
+		anchor_bottom = 0.66
 		offset_left = 0.0
+		offset_top = 0.0
 		offset_right = 0.0
 		offset_bottom = 0.0
 		mouse_filter = Control.MOUSE_FILTER_STOP
@@ -57,49 +84,3 @@ class LookZone extends Control:
 		if event is InputEventScreenDrag:
 			GameKit.pointer_delta += event.relative
 			accept_event()
-
-class ActionPad extends Control:
-	var buttons: Array = []
-
-	func _ready() -> void:
-		set_anchors_preset(Control.PRESET_FULL_RECT)
-		anchor_left = 0.62
-		anchor_top = 0.62
-		offset_left = 0.0
-		offset_right = 0.0
-		offset_bottom = 0.0
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		var size: Vector2 = get_viewport().size
-		var defs := [
-			["DODGE", "dodge", -180.0, -40.0],
-			["JUMP", "jump", -70.0, -130.0],
-			["ATK", "attack", -70.0, -20.0],
-			["RUN", "sprint", -180.0, -140.0]
-		]
-		for def in defs:
-			buttons.append({
-				"action": def[1],
-				"label": def[0],
-				"center": Vector2(size.x + float(def[2]), size.y + float(def[3]))
-			})
-
-	func _gui_input(event: InputEvent) -> void:
-		if not event is InputEventScreenTouch:
-			return
-		for b in buttons:
-			if Vector2(b["center"]).distance_to(event.position) <= 58.0:
-				if event.pressed:
-					GameKit.press_touch(b["action"])
-				else:
-					GameKit.release_touch(b["action"])
-				queue_redraw()
-				accept_event()
-				return
-
-	func _draw() -> void:
-		for b in buttons:
-			var center: Vector2 = b["center"]
-			var pressed: bool = GameKit.held_touch(b["action"])
-			var color := Color(0.15, 0.55, 0.9, 0.55) if pressed else Color(0.9, 0.9, 0.95, 0.25)
-			draw_circle(center, 56.0, color)
-			draw_arc(center, 56.0, 0.0, TAU, 32, Color(1, 1, 1, 0.6), 3.0)
