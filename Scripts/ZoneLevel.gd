@@ -33,8 +33,8 @@ func _ready() -> void:
 	_build_lights()
 	_build_npcs()
 	_build_player()
-	_build_hud()
 	_build_polish()
+	_build_hud()
 	spawn_enemies()
 	PlayMusic()
 
@@ -100,6 +100,11 @@ func _build_walls() -> void:
 			var pos := Vector3(float(side) * 10.0, 2.0, float(z))
 			_instance(wall_path, pos, PI / 2.0, 1.0)
 			_wall_collision(pos, PI / 2.0)
+	for z in [24.0, -28.0]:
+		for x in [-6.5, 6.5]:
+			var cap_pos := Vector3(x, 2.0, z)
+			_instance(wall_path, cap_pos, 0.0, 1.0)
+			_wall_collision(cap_pos, 0.0)
 	for i in range(22):
 		var x := -44.0 + float(i) * 4.0
 		for z in [-52.0, 48.0]:
@@ -112,20 +117,31 @@ func _build_walls() -> void:
 			var pos := Vector3(x, 2.0, z)
 			_instance(wall_path, pos, PI / 2.0, 1.0)
 			_wall_collision(pos, PI / 2.0)
-	var gate_mat := GameKit.color_material(Color(0.16, 0.14, 0.15), 0.2)
-	var door_mat := GameKit.color_material(Color(0.3, 0.2, 0.1), 0.4)
-	GameKit.solid_box(self, Vector3(-6, 2, -38), Vector3(8, 4, 1), gate_mat)
-	GameKit.solid_box(self, Vector3(6, 2, -38), Vector3(8, 4, 1), gate_mat)
-	door = GameKit.solid_box(self, Vector3(0, 2, -38), Vector3(4, 4, 1), door_mat)
+	var gate_positions := [Vector3(-6, 2, -38), Vector3(6, 2, -38), Vector3(0, 2, -38)]
+	for i in range(gate_positions.size()):
+		var gate_wall: Node3D = load(wall_path).instantiate()
+		gate_wall.position = gate_positions[i]
+		gate_wall.scale = Vector3(0.5, 1.0, 1.0) if i == 2 else Vector3(1.0, 1.0, 1.0)
+		add_child(gate_wall)
+		var gate_body := StaticBody3D.new()
+		var gate_shape := CollisionShape3D.new()
+		var gate_box := BoxShape3D.new()
+		gate_box.size = Vector3(4.0 if i == 2 else 8.0, 4.0, 1.0)
+		gate_shape.shape = gate_box
+		gate_body.add_child(gate_shape)
+		gate_body.position = gate_positions[i]
+		add_child(gate_body)
+		if i == 2:
+			door = gate_body
 
 func _build_props() -> void:
 	var gravestones := ["cross.glb", "cross_column.glb", "crypt.glb", "crypt_a.glb"]
 	var treasures := ["barrel.glb", "anvil.glb", "bench.glb", "chest_wood.glb", "coin_pile.glb"]
-	for i in range(24):
+	for i in range(10):
 		var path: String = "res://Assets/Packs/kenney-graveyard-kit/" + gravestones[i % gravestones.size()]
-		var side := 1 if i % 2 == 0 else -1
-		_instance(path, Vector3(float(side) * (12.0 + randf() * 10.0), 0.0, float(randi() % 70 - 30)), randf() * TAU, randf_range(0.8, 1.4))
-	for i in range(20):
+		var cluster_x := -20.0 if i < 5 else 20.0
+		_instance(path, Vector3(cluster_x + randf_range(-5.0, 5.0), 0.0, randf_range(-26.0, 22.0)), randf() * TAU, randf_range(0.8, 1.4))
+	for i in range(12):
 		var path: String = "res://Assets/Packs/quaternius-fantasy-props-megakit/" + treasures[i % treasures.size()]
 		_instance(path, Vector3(randf_range(-9.0, 9.0), 0.0, randf_range(-26.0, 22.0)), randf() * TAU, randf_range(0.7, 1.2))
 	for i in range(8):
@@ -390,7 +406,7 @@ func _build_polish() -> void:
 			var dx := (float(x) / 127.0 - 0.5) * 2.0
 			var dy := (float(y) / 127.0 - 0.5) * 2.0
 			var d := sqrt(dx * dx + dy * dy)
-			var alpha := clampf((d - 0.45) / 0.55, 0.0, 1.0) * 0.85
+			var alpha := clampf((d - 0.6) / 0.4, 0.0, 1.0) * 0.42
 			image.set_pixel(x, y, Color(0.0, 0.0, 0.0, alpha))
 	var texture := ImageTexture.create_from_image(image)
 	var rect := TextureRect.new()
@@ -435,6 +451,14 @@ func _process(dt: float) -> void:
 		offset += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * cam_shake
 	cam.position = target + offset
 	cam.look_at(target + Vector3(0, 1.0, 0))
+	for npc in get_tree().get_nodes_in_group("npc"):
+		var kind: String = npc.get("kind")
+		if kind == "giver":
+			npc.set_marker("!" if quest_state == 0 else "")
+		elif kind == "turnin":
+			npc.set_marker("?" if quest_state == 2 else "")
+		elif kind == "stone":
+			npc.set_marker("!" if gate_quest == 0 else "")
 	for t in torches:
 		t["light"].light_energy = 2.2 + sin(Time.get_ticks_msec() * 0.006 + t["seed"]) * 0.5
 	for mote in motes:

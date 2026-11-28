@@ -49,15 +49,15 @@ func _initialize() -> void:
 	var knight: Node3D = load("res://Models/knight.glb").instantiate()
 	knight.position = Vector3(2.5, 0.0, 1.5)
 	knight.scale = Vector3(0.62, 0.62, 0.62)
-	knight.rotation.y = -0.5
+	knight.rotation.y = 0.0
 	world.add_child(knight)
 	var sword: Node3D = load("res://Models/sword_1handed.glb").instantiate()
 	var hand := knight.find_child("handslot_r", true, false)
 	if hand != null:
 		hand.add_child(sword)
 	var camera := Camera3D.new()
-	camera.fov = 50.0
-	camera.look_at_from_position(Vector3(8.0, 5.5, 9.0), Vector3(1.0, 1.3, -0.5), Vector3.UP)
+	camera.fov = 42.0
+	camera.look_at_from_position(Vector3(3.2, 2.3, 5.6), Vector3(2.5, 1.2, 1.5), Vector3.UP)
 	world.add_child(camera)
 	camera.current = true
 	var fill := DirectionalLight3D.new()
