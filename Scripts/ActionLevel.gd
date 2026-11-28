@@ -25,8 +25,10 @@ func _ready() -> void:
 	GameKit.solid_box(self, Vector3(0, 3, 55), Vector3(110, 6, 2), stone)
 	GameKit.solid_box(self, Vector3(-55, 3, 0), Vector3(2, 6, 110), stone)
 	GameKit.solid_box(self, Vector3(55, 3, 0), Vector3(2, 6, 110), stone)
-	for i in range(-2, 3):
-		GameKit.solid_box(self, Vector3(i * 7.0, 2.0, 10.0), Vector3(1.5, 4.0, 1.5), stone)
+	for i in range(16):
+		var angle := float(i) / 16.0 * TAU
+		var wall := GameKit.solid_box(self, Vector3(sin(angle) * 22.0, 2.0, cos(angle) * 22.0), Vector3(9.5, 4.0, 1.2), stone)
+		wall.rotation.y = angle + PI / 2.0
 	GameKit.decoration(self, Vector3(0, 1.5, 14.0), Vector3(2, 3, 2), gold)
 	var glow := OmniLight3D.new()
 	glow.position = Vector3(0, 3.0, 14.0)
