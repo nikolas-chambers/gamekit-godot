@@ -35,7 +35,7 @@ func take_damage(amount: float) -> void:
 	if hp > 0.0:
 		return
 	get_tree().call_group("game", "sfx", "death")
-	get_tree().call_group("game", "enemy_down", global_position)
+	get_tree().call_group("game", "enemy_down", self, global_position)
 	queue_free()
 
 func _physics_process(dt: float) -> void:

@@ -39,7 +39,7 @@ func _build_menu() -> void:
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(hint)
 	var games := [
-		["ACTION  -  courtyard combat", "res://Scripts/ActionLevel.gd"],
+		["DUNGEON  -  survive 3 waves", "res://Scripts/ActionLevel.gd"],
 		["FPS  -  arena shooting", "res://Scripts/FpsLevel.gd"],
 		["RACING  -  one lap time trial", "res://Scripts/RacingLevel.gd"]
 	]

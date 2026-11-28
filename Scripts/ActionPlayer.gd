@@ -59,7 +59,7 @@ func _physics_process(dt: float) -> void:
 	var wish := (Vector3(0, 0, -1) * iv.y + Vector3(1, 0, 0) * iv.x).normalized()
 	attack_cd -= dt
 	hit_time -= dt
-	var dodge := Input.is_action_just_pressed("dodge") or GameKit.touch_flags.get("dodge", false)
+	var dodge: bool = Input.is_action_just_pressed("dodge") or GameKit.touch_flags.get("dodge", false)
 	if dodge and wish.length() > 0.1 and dash_time <= 0.0:
 		GameKit.touch_flags["dodge"] = false
 		dash_time = 0.2
@@ -84,7 +84,7 @@ func _physics_process(dt: float) -> void:
 			_play("Running_A")
 		else:
 			_play("Idle")
-	var attack := Input.is_action_just_pressed("attack") or GameKit.touch_flags.get("attack", false)
+	var attack: bool = Input.is_action_just_pressed("attack") or GameKit.touch_flags.get("attack", false)
 	if not attack or attack_cd > 0.0 or hit_time > 0.0:
 		return
 	GameKit.touch_flags["attack"] = false
