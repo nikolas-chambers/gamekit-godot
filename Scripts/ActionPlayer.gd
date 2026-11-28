@@ -103,10 +103,13 @@ func _physics_process(dt: float) -> void:
 	query.shape = sphere
 	query.transform = Transform3D(Basis.IDENTITY, global_position + Vector3(0, 0.9, 0))
 	var hits := get_world_3d().direct_space_state.intersect_shape(query, 32)
+	var crit: bool = combo == 0
+	var damage: float = 95.0 if crit else 45.0
 	for hit in hits:
 		var col = hit["collider"]
 		if col != null and col.has_method("take_damage"):
-			col.take_damage(55.0)
+			get_tree().call_group("game", "damage_number", col.global_position, int(damage), crit)
+			col.take_damage(damage)
 
 func _spawn_sweep() -> void:
 	var sweep := MeshInstance3D.new()

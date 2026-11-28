@@ -47,10 +47,10 @@ func _ready() -> void:
 		"res://Art/Textures/ConcreteMoss/concrete_moss_diff_1k.jpg",
 		"res://Art/Textures/ConcreteMoss/concrete_moss_nor_gl_1k.jpg", 0.12)
 	var iron := GameKit.color_material(Color(0.1, 0.09, 0.1), 0.35)
-	GameKit.ground(self, stone, 90.0)
+	GameKit.ground(self, stone, 180.0)
 	for i in range(12):
 		var angle := float(i) / 12.0 * TAU
-		var column := GameKit.solid_box(self, Vector3(sin(angle) * 18.0, 2.5, cos(angle) * 18.0), Vector3(2.4, 5.0, 2.4), stone)
+		var column := GameKit.solid_box(self, Vector3(sin(angle) * 26.0, 2.5, cos(angle) * 26.0), Vector3(2.4, 5.0, 2.4), stone)
 		column.rotation.y = angle
 	for i in range(8):
 		var angle := float(i) / 8.0 * TAU
@@ -106,7 +106,7 @@ func _ready() -> void:
 	health_bar.position = Vector2(24, 186)
 	_style_bar(health_bar, Color(0.75, 0.12, 0.12))
 	canvas.add_child(health_bar)
-	spawn_wave()
+	spawn_exploration()
 
 func _style_bar(bar: ProgressBar, color: Color) -> void:
 	var fill := StyleBoxFlat.new()
@@ -116,25 +116,34 @@ func _style_bar(bar: ProgressBar, color: Color) -> void:
 	background.bg_color = Color(0.04, 0.03, 0.04, 0.9)
 	bar.add_theme_stylebox_override("background", background)
 
-func spawn_wave() -> void:
-	wave += 1
+func spawn_exploration() -> void:
+	var clusters := [
+		Vector3(-11, 1, -16),
+		Vector3(9, 1, -25),
+		Vector3(-15, 1, -34),
+		Vector3(14, 1, -44),
+		Vector3(-6, 1, -54),
+		Vector3(18, 1, -64),
+		Vector3(-18, 1, -72)
+	]
+	for cluster in clusters:
+		var pack_size := 1 + randi() % 2
+		for i in range(pack_size):
+			var offset := Vector3(randf_range(-3.0, 3.0), 0, randf_range(-3.0, 3.0))
+			var enemy := CharacterBody3D.new()
+			enemy.set_script(load("res://Scripts/ActionEnemy.gd"))
+			enemy.position = cluster + offset
+			add_child(enemy)
+			enemies.append(enemy)
+			var bar := ProgressBar.new()
+			bar.max_value = 100.0
+			bar.value = 100.0
+			bar.custom_minimum_size = Vector2(96, 14)
+			_style_bar(bar, Color(0.85, 0.18, 0.12))
+			add_child(bar)
+			enemy_bars.append(bar)
 	if wave_label != null:
-		wave_label.text = "WAVE %d / 3" % wave
-	for i in range(5):
-		var angle := float(i) / 5.0 * TAU + randf() * 0.3
-		var radius := 15.0 + randf() * 4.0
-		var enemy := CharacterBody3D.new()
-		enemy.set_script(load("res://Scripts/ActionEnemy.gd"))
-		enemy.position = Vector3(sin(angle) * radius, 1.0, cos(angle) * radius)
-		add_child(enemy)
-		enemies.append(enemy)
-		var bar := ProgressBar.new()
-		bar.max_value = 100.0
-		bar.value = 100.0
-		bar.custom_minimum_size = Vector2(96, 14)
-		_style_bar(bar, Color(0.85, 0.18, 0.12))
-		add_child(bar)
-		enemy_bars.append(bar)
+		wave_label.text = "EXPLORE - %d enemies remain" % enemies.size()
 
 func sfx(name: String) -> void:
 	var path: String = "res://Audio/" + name + ".wav"
@@ -150,13 +159,13 @@ func sfx(name: String) -> void:
 func camera_shake(amount: float) -> void:
 	cam_shake = maxf(cam_shake, amount)
 
-func damage_number(pos: Vector3, value: int) -> void:
+func damage_number(pos: Vector3, value: int, crit: bool) -> void:
 	var text := Label3D.new()
 	text.text = str(value)
-	text.font_size = 72
+	text.font_size = 88 if crit else 64
 	text.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	text.position = pos + Vector3(0, 2.2, 0)
-	text.modulate = Color(1.0, 0.8, 0.25)
+	text.modulate = Color(1.0, 0.55, 0.1) if crit else Color(1.0, 1.0, 1.0)
 	add_child(text)
 	var tween := create_tween()
 	tween.tween_property(text, "position", text.position + Vector3(0, 1.5, 0), 0.55)
@@ -189,13 +198,12 @@ func enemy_down(enemy: Node, pos: Vector3) -> void:
 		orb.position = pos + Vector3(0, 0.6, 0)
 		add_child(orb)
 		loots.append(orb)
+	if wave_label != null:
+		wave_label.text = "EXPLORE - %d enemies remain" % enemies.size()
 	if enemies.is_empty():
-		if wave >= 3:
-			running = false
-			sfx("victory")
-			_show_overlay("RUINS CLEARED", "Final score %d" % score)
-		else:
-			wave_timer = 2.0
+		running = false
+		sfx("victory")
+		_show_overlay("RUINS CLEARED", "Final score %d" % score)
 
 func update_health(value: float) -> void:
 	if health_bar != null:
@@ -231,7 +239,8 @@ func _process(dt: float) -> void:
 			continue
 		var world: Vector3 = enemy.global_position + Vector3(0, 2.2, 0)
 		var point: Vector2 = cam.unproject_position(world)
-		bar.visible = not cam.is_position_behind(world) and point.x > -60.0 and point.x < screen_size.x + 60.0
+		var show_bar: bool = enemy.aggro or enemy.hp < enemy.max_hp
+		bar.visible = show_bar and not cam.is_position_behind(world) and point.x > -60.0 and point.x < screen_size.x + 60.0
 		bar.position = Vector2(point.x - 48.0, point.y - 7.0)
 		bar.value = clampf(enemy.hp / enemy.max_hp * 100.0, 0.0, 100.0)
 	for i in range(loots.size() - 1, -1, -1):
@@ -251,15 +260,12 @@ func _process(dt: float) -> void:
 				score_label.text = "SCORE %d" % score
 			orb.queue_free()
 			loots.remove_at(i)
-	if wave_timer > 0.0:
-		wave_timer -= dt
-		if wave_timer <= 0.0 and wave < 3:
-			spawn_wave()
+
 
 func game_over() -> void:
 	running = false
 	sfx("death")
-	_show_overlay("YOU DIED", "Score %d  -  Wave %d" % [score, wave])
+	_show_overlay("YOU DIED", "Score %d  -  %d slain" % [score, kills])
 
 func _show_overlay(title: String, subtitle: String) -> void:
 	get_tree().call_group("touch", "hide")
