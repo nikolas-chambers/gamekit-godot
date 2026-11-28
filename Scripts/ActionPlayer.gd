@@ -41,6 +41,7 @@ func take_damage(amount: float) -> void:
 	shake = 0.4
 	GameKit.hit_stop = 0.05
 	hit_timer = 0.3
+	get_tree().call_group("game", "sfx", "hurt")
 	_play("Hit_A")
 	get_tree().call_group("game", "update_health", hp)
 	if hp <= 0.0:
@@ -68,6 +69,7 @@ func _physics_process(dt: float) -> void:
 		dodge_timer = 0.22
 		dodge_dir = wish
 		shake = 0.18
+		get_tree().call_group("game", "sfx", "dodge")
 		_play("Dodge_Forward")
 	var speed := DODGE_SPEED if dodge_timer > 0.0 else SPEED
 	var horizontal := dodge_dir * speed if dodge_timer > 0.0 else wish * speed
@@ -97,6 +99,8 @@ func _physics_process(dt: float) -> void:
 		attack_cooldown = 0.4
 		_play("1H_Melee_Attack_Chop")
 		shake = 0.12
+		get_tree().call_group("game", "sfx", "swing")
+		_spawn_sweep(fwd)
 		var query := PhysicsShapeQueryParameters3D.new()
 		var sphere := SphereShape3D.new()
 		sphere.radius = 2.4
@@ -107,3 +111,23 @@ func _physics_process(dt: float) -> void:
 			var col = hit["collider"]
 			if col != null and col.has_method("take_damage"):
 				col.take_damage(25.0)
+
+func _spawn_sweep(fwd: Vector3) -> void:
+	var sweep := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 1.1
+	torus.outer_radius = 1.3
+	torus.rings = 12
+	torus.segments = 24
+	sweep.mesh = torus
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.75, 0.95, 1.0, 0.55)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sweep.material_override = mat
+	sweep.position = global_position + fwd * 1.3 + Vector3(0, 1.1, 0)
+	sweep.look_at(sweep.position + fwd)
+	get_parent().add_child(sweep)
+	var tween := create_tween()
+	tween.tween_property(sweep, "scale", Vector3(1.5, 1.5, 1.5), 0.18)
+	tween.tween_callback(sweep.queue_free)

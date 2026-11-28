@@ -1,5 +1,6 @@
 extends CharacterBody3D
 
+var max_hp := 75.0
 var hp := 75.0
 var target: Node3D
 var attack_cooldown := 0.0
@@ -27,13 +28,29 @@ func _ready() -> void:
 
 func take_damage(amount: float) -> void:
 	hp -= amount
+	get_tree().call_group("game", "sfx", "hit")
 	var tween := create_tween()
 	tween.tween_property(model, "scale", Vector3(2.7, 1.7, 2.7), 0.06)
 	tween.tween_property(model, "scale", Vector3(2.2, 2.2, 2.2), 0.12)
+	_spawn_damage_number(int(amount))
 	if hp > 0.0:
 		return
+	get_tree().call_group("game", "sfx", "death")
 	get_tree().call_group("game", "register_kill")
 	queue_free()
+
+func _spawn_damage_number(value: int) -> void:
+	var label := Label3D.new()
+	label.text = str(value)
+	label.font_size = 64
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.position = global_position + Vector3(0, 2.0, 0)
+	label.modulate = Color(1.0, 0.85, 0.3)
+	get_parent().add_child(label)
+	var tween := create_tween()
+	tween.tween_property(label, "position", label.position + Vector3(0, 1.2, 0), 0.5)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.5)
+	tween.tween_callback(label.queue_free)
 
 func _physics_process(dt: float) -> void:
 	if target == null:
