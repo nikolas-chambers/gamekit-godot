@@ -3,13 +3,14 @@ extends CharacterBody3D
 const SPEED := 7.0
 const DASH_SPEED := 19.0
 
-var hp := 140.0
-var max_hp := 140.0
+var hp := 200.0
+var max_hp := 200.0
 var alive := true
 var attack_cd := 0.0
 var dash_time := 0.0
 var dash_dir := Vector3.ZERO
 var hit_time := 0.0
+var invuln := 0.0
 var combo := 0
 var anim: AnimationPlayer
 var model: Node3D
@@ -35,8 +36,9 @@ func _play(name: String) -> void:
 		anim.play(name, 0.12)
 
 func take_damage(amount: float) -> void:
-	if not alive:
+	if not alive or invuln > 0.0:
 		return
+	invuln = 0.7
 	hp = maxf(0.0, hp - amount)
 	hit_time = 0.3
 	GameKit.hit_stop = 0.05
@@ -59,6 +61,7 @@ func _physics_process(dt: float) -> void:
 	var wish := (Vector3(0, 0, -1) * iv.y + Vector3(1, 0, 0) * iv.x).normalized()
 	attack_cd -= dt
 	hit_time -= dt
+	invuln -= dt
 	var dodge: bool = Input.is_action_just_pressed("dodge") or GameKit.touch_flags.get("dodge", false)
 	if dodge and wish.length() > 0.1 and dash_time <= 0.0:
 		GameKit.touch_flags["dodge"] = false
@@ -85,10 +88,10 @@ func _physics_process(dt: float) -> void:
 		else:
 			_play("Idle")
 	var attack: bool = Input.is_action_just_pressed("attack") or GameKit.touch_flags.get("attack", false)
-	if not attack or attack_cd > 0.0 or hit_time > 0.0:
+	if not attack or attack_cd > 0.0:
 		return
 	GameKit.touch_flags["attack"] = false
-	attack_cd = 0.42
+	attack_cd = 0.3
 	combo = (combo + 1) % 3
 	_play("1H_Melee_Attack_Chop" if combo == 0 else "1H_Melee_Attack_Slice_Horizontal")
 	get_tree().call_group("game", "sfx", "swing")
@@ -103,7 +106,7 @@ func _physics_process(dt: float) -> void:
 	for hit in hits:
 		var col = hit["collider"]
 		if col != null and col.has_method("take_damage"):
-			col.take_damage(36.0)
+			col.take_damage(55.0)
 
 func _spawn_sweep() -> void:
 	var sweep := MeshInstance3D.new()

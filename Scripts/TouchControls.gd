@@ -2,6 +2,7 @@ class_name TouchControls
 extends CanvasLayer
 
 func _ready() -> void:
+	add_to_group("touch")
 	var joystick := JoystickZone.new()
 	add_child(joystick)
 	var look := LookZone.new()
@@ -26,8 +27,12 @@ func _ready() -> void:
 		btn.offset_right = 0.0
 		btn.offset_bottom = 0.0
 		add_child(btn)
-		btn.button_down.connect(func(action = def[1]): GameKit.press_touch(action))
-		btn.button_up.connect(func(action = def[1]): GameKit.release_touch(action))
+		btn.button_down.connect(func(action = def[1]):
+			GameKit.press_touch(action)
+			Input.action_press(action))
+		btn.button_up.connect(func(action = def[1]):
+			GameKit.release_touch(action)
+			Input.action_release(action))
 
 class JoystickZone extends Control:
 	var origin := Vector2.ZERO

@@ -97,11 +97,11 @@ func _ready() -> void:
 	score_label.position = Vector2(24, 88)
 	var hint := GameKit.hud(canvas, "JOYSTICK move  /  ATK slash  /  DODGE dash  /  RUN sprint")
 	hint.position = Vector2(24, 120)
-	health_label = GameKit.hud(canvas, "HEALTH 140")
+	health_label = GameKit.hud(canvas, "HEALTH 200")
 	health_label.position = Vector2(24, 152)
 	health_bar = ProgressBar.new()
-	health_bar.max_value = 140.0
-	health_bar.value = 140.0
+	health_bar.max_value = 200.0
+	health_bar.value = 200.0
 	health_bar.custom_minimum_size = Vector2(360, 36)
 	health_bar.position = Vector2(24, 186)
 	_style_bar(health_bar, Color(0.75, 0.12, 0.12))
@@ -120,9 +120,9 @@ func spawn_wave() -> void:
 	wave += 1
 	if wave_label != null:
 		wave_label.text = "WAVE %d / 3" % wave
-	for i in range(8):
-		var angle := float(i) / 8.0 * TAU + randf() * 0.3
-		var radius := 11.0 + randf() * 4.0
+	for i in range(5):
+		var angle := float(i) / 5.0 * TAU + randf() * 0.3
+		var radius := 15.0 + randf() * 4.0
 		var enemy := CharacterBody3D.new()
 		enemy.set_script(load("res://Scripts/ActionEnemy.gd"))
 		enemy.position = Vector3(sin(angle) * radius, 1.0, cos(angle) * radius)
@@ -244,7 +244,7 @@ func _process(dt: float) -> void:
 		if orb.global_position.distance_to(target) < 1.6:
 			sfx("victory")
 			if player.has_method("take_damage"):
-				player.hp = minf(player.max_hp, player.hp + 25.0)
+				player.hp = minf(player.max_hp, player.hp + 35.0)
 				update_health(player.hp)
 			score += 50
 			if score_label != null:
@@ -262,11 +262,13 @@ func game_over() -> void:
 	_show_overlay("YOU DIED", "Score %d  -  Wave %d" % [score, wave])
 
 func _show_overlay(title: String, subtitle: String) -> void:
+	get_tree().call_group("touch", "hide")
 	overlay = CanvasLayer.new()
 	add_child(overlay)
 	var dim := ColorRect.new()
 	dim.color = Color(0.0, 0.0, 0.0, 0.8)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(dim)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -285,8 +287,21 @@ func _show_overlay(title: String, subtitle: String) -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
 	var button := Button.new()
-	button.text = "RESTART"
-	button.custom_minimum_size = Vector2(320, 80)
-	button.add_theme_font_size_override("font_size", 30)
-	button.pressed.connect(func(): get_tree().change_scene_to_file("res://Main.tscn"))
+	button.text = "TAP TO RESTART"
+	button.custom_minimum_size = Vector2(520, 110)
+	button.add_theme_font_size_override("font_size", 36)
+	button.pressed.connect(_restart)
 	box.add_child(button)
+
+func _restart() -> void:
+	get_tree().change_scene_to_file("res://Main.tscn")
+
+func _unhandled_input(event: InputEvent) -> void:
+	if running:
+		return
+	if event is InputEventScreenTouch and event.pressed:
+		_restart()
+	elif event is InputEventMouseButton and event.pressed:
+		_restart()
+	elif event is InputEventKey and event.pressed:
+		_restart()

@@ -1,7 +1,7 @@
 extends CharacterBody3D
 
-var max_hp := 60.0
-var hp := 60.0
+var max_hp := 45.0
+var hp := 45.0
 var target: Node3D
 var attack_cd := 0.0
 var anim: AnimationPlayer
@@ -46,8 +46,8 @@ func _physics_process(dt: float) -> void:
 	var dist := to.length()
 	var planar := Vector3(to.x, 0, to.z).normalized()
 	if dist > 1.7:
-		velocity.x = planar.x * 3.6
-		velocity.z = planar.z * 3.6
+		velocity.x = planar.x * 2.6
+		velocity.z = planar.z * 2.6
 		model.rotation.y = atan2(planar.x, planar.z)
 	else:
 		velocity.x = 0.0
@@ -57,6 +57,6 @@ func _physics_process(dt: float) -> void:
 	velocity.y -= 18.0 * dt
 	move_and_slide()
 	if dist <= 1.8 and attack_cd <= 0.0:
-		attack_cd = 1.2
+		attack_cd = 2.0
 		if target.has_method("take_damage"):
-			target.take_damage(10.0)
+			target.take_damage(6.0)
