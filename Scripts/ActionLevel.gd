@@ -4,6 +4,7 @@ var kills := 0
 var label: Label
 
 func _ready() -> void:
+	GameKit.setup_input()
 	add_to_group("game")
 	GameKit.environment(self, "res://Art/HDRIs/kiara_9_dusk_1k.hdr", Color(0.36, 0.35, 0.42), 0.008)
 	var stone := GameKit.material(

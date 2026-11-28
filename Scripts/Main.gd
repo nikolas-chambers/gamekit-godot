@@ -16,16 +16,21 @@ func _build_menu() -> void:
 	dim.color = Color(0.03, 0.04, 0.07, 0.85)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	menu.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	menu.add_child(center)
 	var box := VBoxContainer.new()
-	box.position = Vector2(520, 180)
-	box.add_theme_constant_override("separation", 14)
-	menu.add_child(box)
+	box.add_theme_constant_override("separation", 24)
+	center.add_child(box)
 	var title := Label.new()
 	title.text = "GAMEKIT DEMO"
-	title.add_theme_font_size_override("font_size", 34)
+	title.add_theme_font_size_override("font_size", 56)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	var hint := Label.new()
 	hint.text = "WASD move  /  mouse look  /  J attack  /  K dodge"
+	hint.add_theme_font_size_override("font_size", 24)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(hint)
 	var games := [
 		["ACTION  -  courtyard combat", "res://Scripts/ActionLevel.gd"],
@@ -35,7 +40,8 @@ func _build_menu() -> void:
 	for game in games:
 		var btn := Button.new()
 		btn.text = game[0]
-		btn.custom_minimum_size = Vector2(360, 46)
+		btn.custom_minimum_size = Vector2(560, 76)
+		btn.add_theme_font_size_override("font_size", 30)
 		btn.pressed.connect(_start.bind(game[1]))
 		box.add_child(btn)
 

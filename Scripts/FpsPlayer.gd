@@ -7,7 +7,7 @@ const JUMP := 6.0
 var yaw := 0.0
 var pitch := 0.0
 var fire_timer := 0.0
-@onready var cam: Camera3D = $HeadCamera
+var cam: Camera3D
 
 func _ready() -> void:
 	add_to_group("player")
@@ -17,11 +17,11 @@ func _ready() -> void:
 	capsule.height = 1.8
 	shape.shape = capsule
 	add_child(shape)
-	var camera := Camera3D.new()
-	camera.name = "HeadCamera"
-	camera.position = Vector3(0, 1.5, 0)
-	camera.current = true
-	add_child(camera)
+	cam = Camera3D.new()
+	cam.name = "HeadCamera"
+	cam.position = Vector3(0, 1.5, 0)
+	cam.current = true
+	add_child(cam)
 
 func _physics_process(dt: float) -> void:
 	var look := GameKit.consume_look()

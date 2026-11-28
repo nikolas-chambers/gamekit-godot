@@ -3,8 +3,8 @@ extends RigidBody3D
 func _ready() -> void:
 	axis_lock_angular_x = true
 	axis_lock_angular_z = true
-	angular_damping = 2.0
-	linear_damping = 0.3
+	angular_damp = 2.0
+	linear_damp = 0.3
 	mass = 900.0
 
 func _integrate_forces(_state: PhysicsDirectBodyState3D) -> void:

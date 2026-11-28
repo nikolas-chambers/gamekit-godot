@@ -8,6 +8,7 @@ var label: Label
 var started := false
 
 func _ready() -> void:
+	GameKit.setup_input()
 	add_to_group("game")
 	GameKit.environment(self, "res://Art/HDRIs/spruit_sunrise_1k.hdr", Color(0.44, 0.48, 0.56), 0.006)
 	var road := GameKit.material(

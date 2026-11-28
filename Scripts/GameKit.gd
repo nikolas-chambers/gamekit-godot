@@ -132,10 +132,10 @@ static func environment(parent: Node, hdri: String, fog: Color, density: float) 
 	sun.shadow_enabled = true
 	parent.add_child(sun)
 
-static func hud(parent: CanvasItem, title: String) -> Label:
+static func hud(parent: CanvasLayer, title: String) -> Label:
 	var label := Label.new()
 	label.text = title
 	label.position = Vector2(24, 20)
-	label.add_theme_font_size_override("font_size", 22)
+	label.add_theme_font_size_override("font_size", 26)
 	parent.add_child(label)
 	return label
