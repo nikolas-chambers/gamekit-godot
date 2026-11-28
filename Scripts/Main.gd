@@ -13,23 +13,8 @@ func _ready() -> void:
 		_build_touch_controls()
 
 func _build_touch_controls() -> void:
-	touch_layer = CanvasLayer.new()
+	touch_layer = TouchControls.new()
 	add_child(touch_layer)
-	var size: Vector2 = get_viewport().size
-	var defs := [
-		["ATK", "attack", size.x - 420],
-		["DODGE", "dodge", size.x - 290],
-		["JUMP", "jump", size.x - 160]
-	]
-	for def in defs:
-		var btn := Button.new()
-		btn.text = def[0]
-		btn.custom_minimum_size = Vector2(120, 100)
-		btn.add_theme_font_size_override("font_size", 24)
-		btn.position = Vector2(def[2], size.y - 140)
-		touch_layer.add_child(btn)
-		btn.button_down.connect(func(action = def[1]): Input.action_press(action))
-		btn.button_up.connect(func(action = def[1]): Input.action_release(action))
 
 func _build_menu() -> void:
 	menu = Control.new()
@@ -83,8 +68,3 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		if event.position.x > get_viewport().size.x * 0.5:
 			GameKit.pointer_delta += event.relative
-		else:
-			GameKit.touch_move = (event.relative / 60.0).clamped(1.0)
-	elif event is InputEventScreenTouch and not event.pressed:
-		if event.position.x <= get_viewport().size.x * 0.5:
-			GameKit.touch_move = Vector2.ZERO

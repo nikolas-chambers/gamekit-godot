@@ -46,13 +46,6 @@ func _ready() -> void:
 		var enemy := CharacterBody3D.new()
 		enemy.set_script(load("res://Scripts/ActionEnemy.gd"))
 		enemy.position = Vector3(sin(angle) * 9.0, 1.0, cos(angle) * 9.0 + 2.0)
-		var mesh := MeshInstance3D.new()
-		var cap := CapsuleMesh.new()
-		cap.radius = 0.4
-		cap.height = 1.8
-		mesh.mesh = cap
-		mesh.material_override = red
-		enemy.add_child(mesh)
 		add_child(enemy)
 	var canvas := CanvasLayer.new()
 	add_child(canvas)

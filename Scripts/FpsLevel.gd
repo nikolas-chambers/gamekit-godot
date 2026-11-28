@@ -27,13 +27,12 @@ func _ready() -> void:
 		var target := StaticBody3D.new()
 		target.set_script(load("res://Scripts/FpsTarget.gd"))
 		target.position = Vector3(sin(a) * 11.0, 1.0, cos(a) * 11.0)
-		var mesh := MeshInstance3D.new()
-		var cap := CapsuleMesh.new()
-		cap.radius = 0.4
-		cap.height = 1.8
-		mesh.mesh = cap
-		mesh.material_override = red
-		target.add_child(mesh)
+		var path: String = "res://Models/minion-a01.glb" if i % 2 == 0 else "res://Models/minion-b01.glb"
+		var packed: PackedScene = load(path)
+		var model := packed.instantiate()
+		model.scale = Vector3(2.2, 2.2, 2.2)
+		model.position = Vector3(0, -0.75, 0)
+		target.add_child(model)
 		var shape := CollisionShape3D.new()
 		var cshape := CapsuleShape3D.new()
 		cshape.radius = 0.5
