@@ -26,8 +26,34 @@ func _build_menu() -> void:
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)
 	background.stretch_mode = TextureRect.STRETCH_SCALE
 	menu.add_child(background)
+	var picture := TextureRect.new()
+	picture.texture = load("res://Art/menu_knight.png")
+	picture.anchor_left = 0.48
+	picture.anchor_right = 1.0
+	picture.anchor_top = 0.0
+	picture.anchor_bottom = 1.0
+	picture.offset_left = 0.0
+	picture.offset_top = 0.0
+	picture.offset_right = 0.0
+	picture.offset_bottom = 0.0
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	menu.add_child(picture)
+	var picture_shade := ColorRect.new()
+	picture_shade.color = Color(0.02, 0.01, 0.03, 0.22)
+	picture_shade.anchor_left = 0.48
+	picture_shade.anchor_right = 1.0
+	picture_shade.anchor_top = 0.0
+	picture_shade.anchor_bottom = 1.0
+	picture_shade.offset_left = 0.0
+	picture_shade.offset_top = 0.0
+	picture_shade.offset_right = 0.0
+	picture_shade.offset_bottom = 0.0
+	picture_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu.add_child(picture_shade)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.anchor_right = 0.52
+	center.offset_right = 0.0
 	menu.add_child(center)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 18)
