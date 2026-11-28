@@ -1,0 +1,6 @@
+.godot/
+build/
+*.tmp
+addons/switch_exporter/templates/*
+!addons/switch_exporter/templates/.gitkeep
+debug.keystore

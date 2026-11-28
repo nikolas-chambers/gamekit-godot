@@ -1,0 +1,55 @@
+extends CharacterBody3D
+
+const SPEED := 8.0
+const SPRINT := 1.5
+const JUMP := 6.0
+
+var yaw := 0.0
+var pitch := 0.0
+var fire_timer := 0.0
+@onready var cam: Camera3D = $HeadCamera
+
+func _ready() -> void:
+	add_to_group("player")
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.4
+	capsule.height = 1.8
+	shape.shape = capsule
+	add_child(shape)
+	var camera := Camera3D.new()
+	camera.name = "HeadCamera"
+	camera.position = Vector3(0, 1.5, 0)
+	camera.current = true
+	add_child(camera)
+
+func _physics_process(dt: float) -> void:
+	var look := GameKit.consume_look()
+	yaw -= look.x * 0.0022
+	pitch = clampf(pitch - look.y * 0.0022, -1.2, 1.2)
+	rotation.y = yaw
+	cam.rotation.x = pitch
+	var fwd := Vector3(sin(yaw), 0, cos(yaw))
+	var right := Vector3(cos(yaw), 0, -sin(yaw))
+	var iv := Input.get_vector("move_left", "move_right", "move_back", "move_forward") + GameKit.touch_move
+	var speed := SPEED * (SPRINT if Input.is_action_pressed("sprint") else 1.0)
+	var wish := fwd * iv.y + right * iv.x
+	if is_on_floor():
+		if velocity.y < 0.0:
+			velocity.y = -1.0
+		if Input.is_action_just_pressed("jump"):
+			velocity.y = JUMP
+	velocity.y -= 18.0 * dt
+	velocity.x = wish.x * speed
+	velocity.z = wish.z * speed
+	move_and_slide()
+	fire_timer -= dt
+	if not Input.is_action_pressed("attack") or fire_timer > 0.0:
+		return
+	fire_timer = 0.14
+	var from := cam.global_position
+	var dir := -cam.global_transform.basis.z
+	var query := PhysicsRayQueryParameters3D.create(from, from + dir * 80.0)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.has("collider") and hit["collider"].has_method("take_damage"):
+		hit["collider"].take_damage(20.0)
