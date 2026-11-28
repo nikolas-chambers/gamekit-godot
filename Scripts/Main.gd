@@ -15,7 +15,7 @@ func _ready() -> void:
 func _build_touch_controls() -> void:
 	touch_layer = CanvasLayer.new()
 	add_child(touch_layer)
-	var size := get_viewport().size
+	var size: Vector2 = get_viewport().size
 	var defs := [
 		["ATK", "attack", size.x - 420],
 		["DODGE", "dodge", size.x - 290],
