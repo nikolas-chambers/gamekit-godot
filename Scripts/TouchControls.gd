@@ -27,8 +27,8 @@ func _ready() -> void:
 		btn.add_theme_font_size_override("font_size", 26)
 		btn.modulate = Color(1, 1, 1, 0.82)
 		box.add_child(btn)
-		btn.button_down.connect(func(action = def[1]): Input.action_press(action))
-		btn.button_up.connect(func(action = def[1]): Input.action_release(action))
+		btn.button_down.connect(func(action = def[1]): GameKit.press_touch(action))
+		btn.button_up.connect(func(action = def[1]): GameKit.release_touch(action))
 
 class JoystickZone extends Control:
 	var origin := Vector2.ZERO
@@ -55,7 +55,8 @@ class JoystickZone extends Control:
 				GameKit.touch_move = Vector2.ZERO
 				queue_redraw()
 		elif event is InputEventScreenDrag and active:
-			GameKit.touch_move = (event.position - origin).limit_length(90.0) / 90.0
+			var delta: Vector2 = event.position - origin
+			GameKit.touch_move = Vector2(delta.x, -delta.y).limit_length(90.0) / 90.0
 			queue_redraw()
 
 	func _draw() -> void:

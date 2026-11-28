@@ -21,6 +21,10 @@ func _ready() -> void:
 		"res://Art/Textures/GrassRock/aerial_grass_rock_diff_1k.jpg",
 		"res://Art/Textures/GrassRock/aerial_grass_rock_nor_gl_1k.jpg", 0.12)
 	GameKit.ground(self, grass, 120.0)
+	GameKit.solid_box(self, Vector3(0, 3, -55), Vector3(110, 6, 2), stone)
+	GameKit.solid_box(self, Vector3(0, 3, 55), Vector3(110, 6, 2), stone)
+	GameKit.solid_box(self, Vector3(-55, 3, 0), Vector3(2, 6, 110), stone)
+	GameKit.solid_box(self, Vector3(55, 3, 0), Vector3(2, 6, 110), stone)
 	for i in range(-2, 3):
 		GameKit.solid_box(self, Vector3(i * 7.0, 2.0, 10.0), Vector3(1.5, 4.0, 1.5), stone)
 	GameKit.decoration(self, Vector3(0, 1.5, 14.0), Vector3(2, 3, 2), gold)
@@ -40,11 +44,18 @@ func _ready() -> void:
 		var prop := packed.instantiate()
 		var angle := randf() * TAU
 		var radius := 13.0 + randf() * 38.0
-		prop.position = Vector3(sin(angle) * radius, 0.0, cos(angle) * radius)
 		var s := randf_range(1.2, 2.6)
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var bshape := BoxShape3D.new()
+		bshape.size = Vector3(1.2 * s, 3.0 * s, 1.2 * s)
+		shape.shape = bshape
+		body.add_child(shape)
 		prop.scale = Vector3(s, s, s)
 		prop.rotation.y = randf() * TAU
-		add_child(prop)
+		body.add_child(prop)
+		body.position = Vector3(sin(angle) * radius, 0.0, cos(angle) * radius)
+		add_child(body)
 	var ambience := AudioStreamPlayer.new()
 	ambience.stream = load("res://Audio/ambience.wav")
 	ambience.volume_db = -16.0

@@ -3,7 +3,27 @@ extends RefCounted
 
 static var pointer_delta := Vector2.ZERO
 static var touch_move := Vector2.ZERO
+static var touch_flags: Dictionary = {}
+static var touch_held: Dictionary = {}
 static var hit_stop := 0.0
+
+static func press_touch(action: String) -> void:
+	touch_flags[action] = true
+	if action == "sprint":
+		touch_held[action] = true
+
+static func release_touch(action: String) -> void:
+	if action == "sprint":
+		touch_held[action] = false
+
+static func consume_touch(action: String) -> bool:
+	if touch_flags.get(action, false):
+		touch_flags[action] = false
+		return true
+	return false
+
+static func held_touch(action: String) -> bool:
+	return touch_held.get(action, false)
 
 static func key(code: int) -> InputEventKey:
 	var e := InputEventKey.new()
