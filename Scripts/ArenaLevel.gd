@@ -34,22 +34,22 @@ func _ready() -> void:
 func _build_environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.07, 0.05, 0.08)
+	env.background_color = Color(0.16, 0.13, 0.18)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.22, 0.16, 0.2)
-	env.ambient_light_energy = 0.6
+	env.ambient_light_energy = 1.1
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = Color(0.07, 0.03, 0.04)
-	env.fog_density = 0.016
+	env.fog_density = 0.009
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.glow_enabled = true
-	env.glow_intensity = 0.9
+	env.glow_intensity = 1.1
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var moon := DirectionalLight3D.new()
-	moon.light_energy = 0.45
+	moon.light_energy = 1.3
 	moon.light_color = Color(0.6, 0.65, 0.95)
 	moon.rotation_degrees = Vector3(-60, 20, 0)
 	moon.shadow_enabled = true
@@ -63,15 +63,62 @@ func _build_environment() -> void:
 	floor_body.position = Vector3(0, -1.05, 0)
 	add_child(floor_body)
 	var stone := GameKit.material(
-		"res://Art/Textures/Cobble06/cobblestone_floor_06_diff_2k.jpg",
-		"res://Art/Textures/Cobble06/cobblestone_floor_06_nor_gl_2k.jpg", 0.22)
+		"res://Art/Textures/ForestGround/forest_ground_04_diff_2k.jpg",
+		"res://Art/Textures/ForestGround/forest_ground_04_nor_gl_2k.jpg", 0.16)
+	stone.albedo_color = Color(0.85, 0.82, 0.85)
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(110, 110)
 	ground.mesh = plane
 	ground.material_override = stone
 	add_child(ground)
+	var cobble := GameKit.material(
+		"res://Art/Textures/Cobble06/cobblestone_floor_06_diff_2k.jpg",
+		"res://Art/Textures/Cobble06/cobblestone_floor_06_nor_gl_2k.jpg", 0.25)
+	cobble.albedo_color = Color(0.95, 0.92, 0.95)
+	var disc := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 30.0
+	cyl.bottom_radius = 30.0
+	cyl.height = 0.08
+	cyl.radial_segments = 64
+	disc.mesh = cyl
+	disc.material_override = cobble
+	disc.position = Vector3(0, 0.05, 0)
+	add_child(disc)
 	_build_arena_decor()
+	_build_sky()
+
+func _build_sky() -> void:
+	var sky := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 320.0
+	sphere.height = 640.0
+	sphere.radial_segments = 32
+	sphere.rings = 16
+	sky.mesh = sphere
+	var sky_mat := StandardMaterial3D.new()
+	sky_mat.albedo_texture = load("res://Art/HDRIs/kiara_9_dusk_1k.hdr")
+	sky_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sky_mat.cull_mode = BaseMaterial3D.CULL_FRONT
+	sky.material_override = sky_mat
+	sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sky)
+	for i in range(7):
+		var island: Node3D = load("res://Assets/Photo/namaqualand_cliff_01.glb").instantiate()
+		var angle := float(i) / 7.0 * TAU
+		island.position = Vector3(sin(angle) * 120.0, 45.0 + randf() * 35.0, cos(angle) * 120.0)
+		var s := randf_range(8.0, 18.0)
+		island.scale = Vector3(s, s * 0.5, s)
+		add_child(island)
+	for i in range(12):
+		var mountain: Node3D = load("res://Assets/Photo/mountainside.glb").instantiate()
+		var angle := float(i) / 12.0 * TAU
+		var pos := Vector3(sin(angle) * 160.0, -6.0, cos(angle) * 160.0)
+		mountain.position = pos
+		var m := randf_range(12.0, 24.0)
+		mountain.scale = Vector3(m, m, m)
+		add_child(mountain)
 
 func _build_arena_decor() -> void:
 	var iron := GameKit.color_material(Color(0.12, 0.1, 0.1), 0.5)
@@ -96,17 +143,6 @@ func _build_arena_decor() -> void:
 		body.add_child(shape)
 		body.position = pos + Vector3(0, 4.0, 0)
 		add_child(body)
-	for i in range(4):
-		var angle := float(i) / 4.0 * TAU
-		var banner: Node3D = load("res://Assets/Packs/kaykit-dungeon-remastered/banner_red.glb").instantiate()
-		banner.position = Vector3(sin(angle) * 41.0, 2.5, cos(angle) * 41.0)
-		banner.rotation.y = angle + PI
-		add_child(banner)
-	var rune_mat := StandardMaterial3D.new()
-	rune_mat.albedo_color = Color(0.8, 0.15, 0.05)
-	rune_mat.emission = Color(0.9, 0.1, 0.02)
-	rune_mat.emission_energy_multiplier = 2.5
-	rune_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var mote_mat := StandardMaterial3D.new()
 	mote_mat.albedo_color = Color(1.0, 0.45, 0.15)
 	mote_mat.emission = Color(1.0, 0.3, 0.05)
@@ -123,11 +159,11 @@ func _build_arena_decor() -> void:
 		add_child(mote)
 
 func _wall(pos: Vector3, angle: float, length: float) -> void:
-	var wall: Node3D = load(WALL_PATH).instantiate()
-	wall.position = Vector3(pos.x, 0.0, pos.z)
-	wall.rotation.y = angle
-	wall.scale = Vector3(length / 4.0, 1.0, 1.0)
-	add_child(wall)
+	var cliff: Node3D = load("res://Assets/Photo/namaqualand_cliff_01.glb").instantiate()
+	cliff.position = Vector3(pos.x, 0.0, pos.z)
+	cliff.rotation.y = angle
+	cliff.scale = Vector3(length / 8.0 + 0.05, 1.8, 1.3)
+	add_child(cliff)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -182,7 +218,7 @@ func _build_lights() -> void:
 		var light := OmniLight3D.new()
 		light.position = pos + Vector3(0, 1.0, 0)
 		light.light_color = Color(1.0, 0.45, 0.12)
-		light.light_energy = 3.0
+		light.light_energy = 4.5
 		light.omni_range = 18.0
 		add_child(light)
 		torches.append({"light": light, "seed": randf() * 10.0})
@@ -325,7 +361,7 @@ func _process(dt: float) -> void:
 		return
 	if mode == "knight":
 		var target: Vector3 = player.global_position
-		var offset := Vector3(0, 13.0, 10.0)
+		var offset := Vector3(0, 16.0, 26.0)
 		if cam_shake > 0.0:
 			cam_shake -= dt
 			offset += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * cam_shake
