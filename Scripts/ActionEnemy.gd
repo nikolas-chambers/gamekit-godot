@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 var max_hp := 45.0
 var hp := 45.0
+var damage_scale := 1.0
 var target: Node3D
 var home := Vector3.ZERO
 var aggro := false
@@ -46,6 +47,11 @@ func _play(primary: String, fallback: String) -> void:
 		return
 	if anim.current_animation != chosen:
 		anim.play(chosen, 0.15)
+
+func configure(hp_scale: float, damage_mult: float) -> void:
+	max_hp = 45.0 * hp_scale
+	hp = max_hp
+	damage_scale = damage_mult
 
 func take_damage(amount: float) -> void:
 	hp -= amount
@@ -96,4 +102,4 @@ func _physics_process(dt: float) -> void:
 		attack_cd = 2.0
 		_play("attack-melee-left", "1H_Melee_Attack_Chop")
 		if target.has_method("take_damage"):
-			target.take_damage(6.0)
+			target.take_damage(6.0 * damage_scale)

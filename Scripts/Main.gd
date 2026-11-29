@@ -78,6 +78,7 @@ func _build_menu() -> void:
 		["KNIGHT", _start_knight],
 		["GUNNER", _start_gunner],
 		["CASTER", _start_caster],
+		["ARENA", _start_arena],
 		["CO-OP HOST", _start_host],
 		["CO-OP JOIN", _start_join],
 		["OPTIONS", _show_options],
@@ -95,6 +96,8 @@ func _build_menu() -> void:
 			btn.pressed.connect(_start_gunner)
 		elif entry[0] == "CASTER":
 			btn.pressed.connect(_start_caster)
+		elif entry[0] == "ARENA":
+			btn.pressed.connect(_start_arena)
 		elif entry[0] == "CO-OP HOST":
 			btn.pressed.connect(_start_host)
 		elif entry[0] == "CO-OP JOIN":
@@ -122,6 +125,9 @@ func _style_button(btn: Button) -> void:
 	var pressed := normal.duplicate()
 	pressed.bg_color = Color(0.55, 0.16, 0.06, 1.0)
 	btn.add_theme_stylebox_override("pressed", pressed)
+
+func _start_arena() -> void:
+	start_zone("res://Scripts/ArenaLevel.gd", "knight")
 
 func _start_knight() -> void:
 	start_zone("res://Scripts/ZoneLevel.gd", "knight")
