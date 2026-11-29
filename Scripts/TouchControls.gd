@@ -76,7 +76,10 @@ class RoundPad extends Control:
 	var buttons: Array = []
 
 	func _ready() -> void:
-		set_anchors_preset(Control.PRESET_FULL_RECT)
+		anchor_left = 0.62
+		anchor_top = 0.48
+		anchor_right = 1.0
+		anchor_bottom = 1.0
 		offset_left = 0.0
 		offset_top = 0.0
 		offset_right = 0.0
@@ -90,7 +93,7 @@ class RoundPad extends Control:
 		]
 
 	func _center(b: Dictionary) -> Vector2:
-		var s: Vector2 = get_size()
+		var s: Vector2 = get_viewport().size
 		return Vector2(s.x * float(b["x"]), s.y * float(b["y"]))
 
 	func _gui_input(event: InputEvent) -> void:
@@ -118,7 +121,10 @@ class ShoulderPad extends Control:
 	var buttons: Array = []
 
 	func _ready() -> void:
-		set_anchors_preset(Control.PRESET_FULL_RECT)
+		anchor_left = 0.0
+		anchor_top = 0.0
+		anchor_right = 1.0
+		anchor_bottom = 0.20
 		offset_left = 0.0
 		offset_top = 0.0
 		offset_right = 0.0
@@ -132,7 +138,7 @@ class ShoulderPad extends Control:
 		]
 
 	func _center(b: Dictionary) -> Vector2:
-		var s: Vector2 = get_size()
+		var s: Vector2 = get_viewport().size
 		return Vector2(s.x * float(b["x"]), s.y * float(b["y"]))
 
 	func _gui_input(event: InputEvent) -> void:

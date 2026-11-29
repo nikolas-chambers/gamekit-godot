@@ -133,7 +133,7 @@ func _start_arena() -> void:
 	start_zone("res://Scripts/ArenaLevel.gd", "knight")
 
 func _start_zone() -> void:
-	start_zone("res://Scripts/ZoneLevel.gd", "knight")
+	start_zone("res://Scripts/StoryLevel.gd", "knight")
 
 func _start_knight() -> void:
 	start_zone("res://Scripts/ArenaLevel.gd", "knight")
