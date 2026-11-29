@@ -5,6 +5,8 @@ var hp := 45.0
 var damage_scale := 1.0
 var target: Node3D
 var home := Vector3.ZERO
+var wander_point := Vector3.ZERO
+var wander_timer := 0.0
 var aggro := false
 var aggro_radius := 5.5
 var leash := 12.0
@@ -48,6 +50,10 @@ func _play(primary: String, fallback: String) -> void:
 	if anim.current_animation != chosen:
 		anim.play(chosen, 0.15)
 
+func set_home(pos: Vector3) -> void:
+	home = pos
+	wander_point = pos
+
 func configure(hp_scale: float, damage_mult: float) -> void:
 	max_hp = 45.0 * hp_scale
 	hp = max_hp
@@ -76,13 +82,17 @@ func _physics_process(dt: float) -> void:
 		aggro = true
 	elif aggro and global_position.distance_to(home) > leash:
 		aggro = false
-	var destination := home if not aggro else target.global_position
+	wander_timer -= dt
+	if not aggro and wander_timer <= 0.0:
+		wander_timer = randf_range(2.0, 5.0)
+		wander_point = home + Vector3(randf_range(-4.0, 4.0), 0, randf_range(-4.0, 4.0))
+	var destination := wander_point if not aggro else target.global_position
 	var to := destination - global_position
 	var planar := Vector3(to.x, 0, to.z)
 	var far := planar.length()
 	var moving := false
 	if far > 1.7:
-		var speed := 3.0 if aggro else 1.4
+		var speed := 3.0 if aggro else 1.1
 		velocity.x = planar.normalized().x * speed
 		velocity.z = planar.normalized().z * speed
 		model.rotation.y = atan2(planar.x, planar.z)

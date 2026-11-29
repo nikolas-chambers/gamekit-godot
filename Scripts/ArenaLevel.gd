@@ -63,20 +63,75 @@ func _build_environment() -> void:
 	floor_body.position = Vector3(0, -1.05, 0)
 	add_child(floor_body)
 	var stone := GameKit.material(
-		"res://Art/Textures/ConcreteMoss/concrete_moss_diff_1k.jpg",
-		"res://Art/Textures/ConcreteMoss/concrete_moss_nor_gl_1k.jpg", 0.12)
+		"res://Art/Textures/Cobble06/cobblestone_floor_06_diff_2k.jpg",
+		"res://Art/Textures/Cobble06/cobblestone_floor_06_nor_gl_2k.jpg", 0.22)
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(110, 110)
 	ground.mesh = plane
 	ground.material_override = stone
 	add_child(ground)
-	var floor_path := "res://Assets/Packs/kaykit-dungeon-remastered/floor_dirt_large.glb"
-	for x in range(-8, 9, 4):
-		for z in range(-8, 9, 4):
-			var tile: Node3D = load(floor_path).instantiate()
-			tile.position = Vector3(float(x), 0.02, float(z))
-			add_child(tile)
+	_build_arena_decor()
+
+func _build_arena_decor() -> void:
+	var iron := GameKit.color_material(Color(0.12, 0.1, 0.1), 0.5)
+	for i in range(8):
+		var angle := float(i) / 8.0 * TAU + PI / 8.0
+		var pos := Vector3(sin(angle) * 33.0, 0, cos(angle) * 33.0)
+		var pillar := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.9
+		cyl.bottom_radius = 1.1
+		cyl.height = 8.0
+		pillar.mesh = cyl
+		pillar.material_override = iron
+		pillar.position = pos + Vector3(0, 4.0, 0)
+		add_child(pillar)
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var cshape := CylinderShape3D.new()
+		cshape.radius = 1.0
+		cshape.height = 8.0
+		shape.shape = cshape
+		body.add_child(shape)
+		body.position = pos + Vector3(0, 4.0, 0)
+		add_child(body)
+	for i in range(4):
+		var angle := float(i) / 4.0 * TAU
+		var banner: Node3D = load("res://Assets/Packs/kaykit-dungeon-remastered/banner_red.glb").instantiate()
+		banner.position = Vector3(sin(angle) * 41.0, 2.5, cos(angle) * 41.0)
+		banner.rotation.y = angle + PI
+		add_child(banner)
+	var rune_mat := StandardMaterial3D.new()
+	rune_mat.albedo_color = Color(0.8, 0.15, 0.05)
+	rune_mat.emission = Color(0.9, 0.1, 0.02)
+	rune_mat.emission_energy_multiplier = 2.5
+	rune_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for radius in [6.0, 10.0, 14.0]:
+		var ring := MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = radius - 0.15
+		torus.outer_radius = radius + 0.15
+		torus.rings = 8
+		torus.ring_segments = 48
+		ring.mesh = torus
+		ring.material_override = rune_mat
+		ring.position = Vector3(0, 0.08, 0)
+		add_child(ring)
+	var mote_mat := StandardMaterial3D.new()
+	mote_mat.albedo_color = Color(1.0, 0.45, 0.15)
+	mote_mat.emission = Color(1.0, 0.3, 0.05)
+	mote_mat.emission_energy_multiplier = 2.0
+	mote_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for i in range(40):
+		var mote := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.05
+		sphere.height = 0.1
+		mote.mesh = sphere
+		mote.material_override = mote_mat
+		mote.position = Vector3(randf_range(-35.0, 35.0), randf_range(0.5, 8.0), randf_range(-35.0, 35.0))
+		add_child(mote)
 
 func _wall(pos: Vector3, angle: float, length: float) -> void:
 	var wall: Node3D = load(WALL_PATH).instantiate()
@@ -114,6 +169,20 @@ func _build_arena() -> void:
 			pos.y = 2.0
 			_wall(pos, angle, length / float(pieces) + 0.2)
 
+	for door in range(4):
+		var angle := float(door) / 4.0 * TAU
+		var blocker := StaticBody3D.new()
+		blocker.collision_layer = 2
+		blocker.collision_mask = 1
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(8.0, 5.0, 1.0)
+		shape.shape = box
+		blocker.add_child(shape)
+		blocker.position = Vector3(sin(angle) * RADIUS, 2.5, cos(angle) * RADIUS)
+		blocker.rotation.y = -angle
+		add_child(blocker)
+
 func _build_lights() -> void:
 	for i in range(4):
 		var angle := float(i) / 4.0 * TAU + PI / 8.0
@@ -146,6 +215,7 @@ func _build_player() -> void:
 	else:
 		player.set_script(load("res://Scripts/ActionPlayer.gd"))
 	player.position = Vector3(0, 1, 12)
+	player.collision_mask = 3
 	add_child(player)
 	if mode == "gunner":
 		cam = player.find_child("HeadCamera", true, false) as Camera3D
@@ -188,12 +258,13 @@ func start_wave() -> void:
 	for i in range(base_count):
 		var door: int = i % 4
 		var angle := float(door) / 4.0 * TAU
-		var spawn := Vector3(sin(angle) * (RADIUS - 7.0), 1.0, cos(angle) * (RADIUS - 7.0))
-		spawn += Vector3(randf_range(-2.5, 2.5), 0, randf_range(-2.5, 2.5))
+		var spawn := Vector3(sin(angle) * (RADIUS + 4.0), 1.0, cos(angle) * (RADIUS + 4.0))
+		var home_pos := Vector3(sin(angle) * (RADIUS - 10.0), 1.0, cos(angle) * (RADIUS - 10.0))
 		var enemy := CharacterBody3D.new()
 		enemy.set_script(load("res://Scripts/ActionEnemy.gd"))
 		enemy.position = spawn
 		add_child(enemy)
+		enemy.set_home(home_pos)
 		enemy.configure(hp_scale, damage_scale)
 	sfx("victory")
 
