@@ -56,4 +56,6 @@ func _physics_process(dt: float) -> void:
 	var query := PhysicsRayQueryParameters3D.create(from, from + dir * 80.0)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.has("collider") and hit["collider"].has_method("take_damage"):
+		get_tree().call_group("game", "damage_number", hit["position"], 20, false)
 		hit["collider"].take_damage(20.0)
+	get_tree().call_group("game", "sfx", "swing")

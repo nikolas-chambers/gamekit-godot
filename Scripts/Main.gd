@@ -74,7 +74,8 @@ func _build_menu() -> void:
 	spacer.custom_minimum_size = Vector2(0, 36)
 	box.add_child(spacer)
 	var entries := [
-		["START GAME", _start_game],
+		["ARPG", _start_arpg],
+		["FPS", _start_fps],
 		["OPTIONS", _show_options],
 		["EXIT", _exit_game]
 	]
@@ -84,8 +85,10 @@ func _build_menu() -> void:
 		btn.custom_minimum_size = Vector2(480, 84)
 		btn.add_theme_font_size_override("font_size", 32)
 		_style_button(btn)
-		if entry[0] == "START GAME":
-			btn.pressed.connect(_start_game)
+		if entry[0] == "ARPG":
+			btn.pressed.connect(_start_arpg)
+		elif entry[0] == "FPS":
+			btn.pressed.connect(_start_fps)
 		elif entry[0] == "OPTIONS":
 			btn.pressed.connect(_show_options)
 		else:
@@ -110,10 +113,13 @@ func _style_button(btn: Button) -> void:
 	pressed.bg_color = Color(0.55, 0.16, 0.06, 1.0)
 	btn.add_theme_stylebox_override("pressed", pressed)
 
-func _start_game() -> void:
-	start_zone("res://Scripts/ZoneLevel.gd")
+func _start_arpg() -> void:
+	start_zone("res://Scripts/ZoneLevel.gd", "arpg")
 
-func start_zone(script_path: String) -> void:
+func _start_fps() -> void:
+	start_zone("res://Scripts/ZoneLevel.gd", "fps")
+
+func start_zone(script_path: String, mode: String = "arpg") -> void:
 	if menu != null:
 		menu.queue_free()
 		menu = null
@@ -121,6 +127,7 @@ func start_zone(script_path: String) -> void:
 		current.queue_free()
 	current = Node3D.new()
 	current.set_script(load(script_path))
+	current.set("mode", mode)
 	add_child(current)
 	if OS.has_feature("mobile") and touch_layer == null:
 		touch_layer = TouchControls.new()

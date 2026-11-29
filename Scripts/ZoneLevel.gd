@@ -1,5 +1,7 @@
 extends Node3D
 
+@export var mode: String = "arpg"
+
 var cam: Camera3D
 var player: CharacterBody3D
 var label: Label
@@ -209,13 +211,19 @@ func _build_npcs() -> void:
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
-	player.set_script(load("res://Scripts/ActionPlayer.gd"))
+	if mode == "fps":
+		player.set_script(load("res://Scripts/FpsPlayer.gd"))
+	else:
+		player.set_script(load("res://Scripts/ActionPlayer.gd"))
 	player.position = Vector3(0, 1, 24)
 	add_child(player)
-	cam = Camera3D.new()
-	cam.fov = 52.0
-	cam.current = true
-	add_child(cam)
+	if mode == "fps":
+		cam = player.find_child("HeadCamera", true, false) as Camera3D
+	else:
+		cam = Camera3D.new()
+		cam.fov = 52.0
+		cam.current = true
+		add_child(cam)
 
 func _build_hud() -> void:
 	var canvas := CanvasLayer.new()
@@ -223,7 +231,8 @@ func _build_hud() -> void:
 	label = GameKit.hud(canvas, "QUEST - speak to Elder Mara")
 	gold_label = GameKit.hud(canvas, "GOLD 0")
 	gold_label.position = Vector2(24, 56)
-	var hint := GameKit.hud(canvas, "JOYSTICK move  /  ATK light  /  HEAVY spin  /  TALK to NPCs")
+	var hint_text: String = "JOYSTICK move  /  ATK fire  /  TALK to NPCs" if mode == "fps" else "JOYSTICK move  /  ATK light  /  HEAVY spin  /  TALK to NPCs"
+	var hint := GameKit.hud(canvas, hint_text)
 	hint.position = Vector2(24, 88)
 	health_bar = ProgressBar.new()
 	health_bar.max_value = 200.0
@@ -234,6 +243,13 @@ func _build_hud() -> void:
 	fill.bg_color = Color(0.72, 0.12, 0.12)
 	health_bar.add_theme_stylebox_override("fill", fill)
 	canvas.add_child(health_bar)
+	if mode == "fps":
+		var crosshair := Label.new()
+		crosshair.text = "+"
+		crosshair.add_theme_font_size_override("font_size", 48)
+		crosshair.set_anchors_preset(Control.PRESET_CENTER)
+		crosshair.position = Vector2(-12, -24)
+		canvas.add_child(crosshair)
 
 func spawn_enemies() -> void:
 	var packs := [
@@ -438,10 +454,41 @@ func _build_polish() -> void:
 	_instance("res://Assets/Packs/quaternius-fantasy-props-megakit/chest_wood.glb", Vector3(6, 0, 26), 0.5, 1.0)
 	_instance("res://Assets/Packs/quaternius-fantasy-props-megakit/coin_pile.glb", Vector3(-6, 0, 26), 0.0, 1.0)
 
+func _update_markers() -> void:
+	for npc in get_tree().get_nodes_in_group("npc"):
+		var kind: String = npc.get("kind")
+		if kind == "giver":
+			npc.set_marker("!" if quest_state == 0 else "")
+		elif kind == "turnin":
+			npc.set_marker("?" if quest_state == 2 else "")
+		elif kind == "stone":
+			npc.set_marker("!" if gate_quest == 0 else "")
+
+func _update_loot(dt: float, target: Vector3) -> void:
+	for i in range(loots.size() - 1, -1, -1):
+		var orb = loots[i]
+		if not is_instance_valid(orb):
+			loots.remove_at(i)
+			continue
+		orb.rotation.y += dt * 2.0
+		if orb.global_position.distance_to(target) < 1.6:
+			if player.has_method("take_damage"):
+				player.hp = minf(player.max_hp, player.hp + 20.0)
+				update_health(player.hp)
+			gold += 5
+			if gold_label != null:
+				gold_label.text = "GOLD %d" % gold
+			orb.queue_free()
+			loots.remove_at(i)
+
 func _process(dt: float) -> void:
 	if not running or player == null or cam == null:
 		return
 	var target: Vector3 = player.global_position
+	if mode == "fps":
+		_update_markers()
+		_update_loot(dt, target)
+		return
 	if gate_open and target.z < -42.0:
 		get_tree().call_group("menu", "start_zone", "res://Scripts/Zone2Level.gd")
 		return
@@ -451,14 +498,7 @@ func _process(dt: float) -> void:
 		offset += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * cam_shake
 	cam.position = target + offset
 	cam.look_at(target + Vector3(0, 1.0, 0))
-	for npc in get_tree().get_nodes_in_group("npc"):
-		var kind: String = npc.get("kind")
-		if kind == "giver":
-			npc.set_marker("!" if quest_state == 0 else "")
-		elif kind == "turnin":
-			npc.set_marker("?" if quest_state == 2 else "")
-		elif kind == "stone":
-			npc.set_marker("!" if gate_quest == 0 else "")
+	_update_markers()
 	for t in torches:
 		t["light"].light_energy = 2.2 + sin(Time.get_ticks_msec() * 0.006 + t["seed"]) * 0.5
 	for mote in motes:
