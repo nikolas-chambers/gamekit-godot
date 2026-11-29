@@ -27,7 +27,9 @@ func _process(dt: float) -> void:
 	var from := global_position
 	var to := from + velocity * speed * dt
 	var query := PhysicsRayQueryParameters3D.create(from, to)
-	query.exclude = []
+	var owner := get_tree().get_first_node_in_group("player")
+	if owner != null:
+		query.exclude = [owner]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.has("collider"):
 		var col = hit["collider"]

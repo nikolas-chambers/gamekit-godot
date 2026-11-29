@@ -163,7 +163,7 @@ func _build_hud() -> void:
 	fill.bg_color = Color(0.72, 0.12, 0.12)
 	health_bar.add_theme_stylebox_override("fill", fill)
 	canvas.add_child(health_bar)
-	hint_label = GameKit.hud(canvas, "JOYSTICK move  /  ATK  /  HEAVY  /  survive the waves")
+	hint_label = GameKit.hud(canvas, "L-STICK move  /  R-STICK look  /  L light  /  R heavy  /  1 dodge  /  2 target")
 	hint_label.position = Vector2(24, 140)
 
 func start_wave() -> void:

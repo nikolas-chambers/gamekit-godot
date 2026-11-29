@@ -240,11 +240,11 @@ func _build_hud() -> void:
 	label = GameKit.hud(canvas, "QUEST - speak to Elder Mara")
 	gold_label = GameKit.hud(canvas, "GOLD 0")
 	gold_label.position = Vector2(24, 56)
-	var hint_text: String = "JOYSTICK move  /  ATK fire  /  TALK to NPCs"
+	var hint_text: String = "L-STICK move  /  R-STICK look  /  L light  /  R heavy  /  1 dodge  /  2 target"
 	if mode == "caster":
-		hint_text = "JOYSTICK move  /  ATK firebolt  /  HEAVY fireball  /  TALK to NPCs"
+		hint_text = "L-STICK move  /  R-STICK look  /  2 select target  /  L firebolt  /  R fireball"
 	elif mode == "knight" or mode == "arpg":
-		hint_text = "JOYSTICK move  /  ATK light  /  HEAVY spin  /  TALK to NPCs"
+		hint_text = "L-STICK move  /  R-STICK look  /  L light  /  R heavy  /  1 dodge  /  2 talk"
 	var hint := GameKit.hud(canvas, hint_text)
 	hint.position = Vector2(24, 88)
 	health_bar = ProgressBar.new()

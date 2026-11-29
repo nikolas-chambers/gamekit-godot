@@ -8,12 +8,10 @@ func _ready() -> void:
 	var look := LookZone.new()
 	add_child(look)
 	var defs := [
-		["RUN", "sprint", 0.66, 0.36, 0.79, 0.50, Color(1.0, 0.8, 0.25)],
-		["TALK", "interact", 0.84, 0.36, 0.96, 0.50, Color(0.8, 0.4, 1.0)],
-		["DODGE", "dodge", 0.66, 0.57, 0.79, 0.72, Color(0.35, 0.65, 1.0)],
-		["JUMP", "jump", 0.81, 0.57, 0.94, 0.72, Color(0.35, 1.0, 0.45)],
-		["HEAVY", "heavy", 0.66, 0.77, 0.79, 0.97, Color(1.0, 0.5, 0.1)],
-		["ATK", "attack", 0.81, 0.77, 0.96, 0.97, Color(1.0, 0.3, 0.2)]
+		["L", "attack", 0.80, 0.74, 0.96, 0.96, Color(1.0, 0.35, 0.2)],
+		["R", "heavy", 0.64, 0.74, 0.79, 0.96, Color(1.0, 0.6, 0.1)],
+		["1", "dodge", 0.64, 0.52, 0.79, 0.71, Color(0.35, 0.7, 1.0)],
+		["2", "interact", 0.80, 0.52, 0.96, 0.71, Color(0.75, 0.45, 1.0)]
 	]
 	for def in defs:
 		var btn := Button.new()
