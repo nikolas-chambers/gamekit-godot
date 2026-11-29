@@ -34,7 +34,7 @@ func _ready() -> void:
 func _build_environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.04, 0.02, 0.03)
+	env.background_color = Color(0.07, 0.05, 0.08)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.22, 0.16, 0.2)
 	env.ambient_light_energy = 0.6
@@ -62,16 +62,25 @@ func _build_environment() -> void:
 	floor_body.add_child(shape)
 	floor_body.position = Vector3(0, -1.05, 0)
 	add_child(floor_body)
+	var stone := GameKit.material(
+		"res://Art/Textures/ConcreteMoss/concrete_moss_diff_1k.jpg",
+		"res://Art/Textures/ConcreteMoss/concrete_moss_nor_gl_1k.jpg", 0.12)
+	var ground := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(110, 110)
+	ground.mesh = plane
+	ground.material_override = stone
+	add_child(ground)
 	var floor_path := "res://Assets/Packs/kaykit-dungeon-remastered/floor_dirt_large.glb"
-	for x in range(-10, 11, 4):
-		for z in range(-10, 11, 4):
+	for x in range(-8, 9, 4):
+		for z in range(-8, 9, 4):
 			var tile: Node3D = load(floor_path).instantiate()
-			tile.position = Vector3(float(x), 0, float(z))
+			tile.position = Vector3(float(x), 0.02, float(z))
 			add_child(tile)
 
 func _wall(pos: Vector3, angle: float, length: float) -> void:
 	var wall: Node3D = load(WALL_PATH).instantiate()
-	wall.position = pos
+	wall.position = Vector3(pos.x, 0.0, pos.z)
 	wall.rotation.y = angle
 	wall.scale = Vector3(length / 4.0, 1.0, 1.0)
 	add_child(wall)

@@ -79,6 +79,7 @@ func _build_menu() -> void:
 		["GUNNER", _start_gunner],
 		["CASTER", _start_caster],
 		["ARENA", _start_arena],
+		["STORY ZONE", _start_zone],
 		["CO-OP HOST", _start_host],
 		["CO-OP JOIN", _start_join],
 		["OPTIONS", _show_options],
@@ -98,6 +99,8 @@ func _build_menu() -> void:
 			btn.pressed.connect(_start_caster)
 		elif entry[0] == "ARENA":
 			btn.pressed.connect(_start_arena)
+		elif entry[0] == "STORY ZONE":
+			btn.pressed.connect(_start_zone)
 		elif entry[0] == "CO-OP HOST":
 			btn.pressed.connect(_start_host)
 		elif entry[0] == "CO-OP JOIN":
@@ -129,18 +132,21 @@ func _style_button(btn: Button) -> void:
 func _start_arena() -> void:
 	start_zone("res://Scripts/ArenaLevel.gd", "knight")
 
-func _start_knight() -> void:
+func _start_zone() -> void:
 	start_zone("res://Scripts/ZoneLevel.gd", "knight")
 
+func _start_knight() -> void:
+	start_zone("res://Scripts/ArenaLevel.gd", "knight")
+
 func _start_gunner() -> void:
-	start_zone("res://Scripts/ZoneLevel.gd", "gunner")
+	start_zone("res://Scripts/ArenaLevel.gd", "gunner")
 
 func _start_caster() -> void:
-	start_zone("res://Scripts/ZoneLevel.gd", "caster")
+	start_zone("res://Scripts/ArenaLevel.gd", "caster")
 
 func _start_host() -> void:
 	if Net.host_game():
-		start_zone("res://Scripts/ZoneLevel.gd", "knight")
+		start_zone("res://Scripts/ArenaLevel.gd", "knight")
 
 func _start_join() -> void:
 	var ip_field := LineEdit.new()
@@ -164,7 +170,7 @@ func _start_join() -> void:
 	join_button.pressed.connect(func():
 		var classes := ["knight", "gunner", "caster"]
 		if Net.join_game(ip_field.text.strip_edges()):
-			start_zone("res://Scripts/ZoneLevel.gd", classes[class_pick.selected])
+			start_zone("res://Scripts/ArenaLevel.gd", classes[class_pick.selected])
 		ip_field.queue_free()
 		join_button.queue_free()
 		class_pick.queue_free())
