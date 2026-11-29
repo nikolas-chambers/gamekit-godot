@@ -77,12 +77,16 @@ class RoundPad extends Control:
 
 	func _ready() -> void:
 		set_anchors_preset(Control.PRESET_FULL_RECT)
+		offset_left = 0.0
+		offset_top = 0.0
+		offset_right = 0.0
+		offset_bottom = 0.0
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		buttons = [
-			{"action": "attack", "label": "L", "x": 0.88, "y": 0.86, "color": Color(1.0, 0.35, 0.2)},
-			{"action": "heavy", "label": "R", "x": 0.72, "y": 0.86, "color": Color(1.0, 0.6, 0.1)},
-			{"action": "dodge", "label": "1", "x": 0.72, "y": 0.68, "color": Color(0.35, 0.7, 1.0)},
-			{"action": "interact", "label": "2", "x": 0.88, "y": 0.68, "color": Color(0.75, 0.45, 1.0)}
+			{"action": "attack", "label": "L", "x": 0.84, "y": 0.82, "color": Color(1.0, 0.35, 0.2)},
+			{"action": "heavy", "label": "R", "x": 0.70, "y": 0.82, "color": Color(1.0, 0.6, 0.1)},
+			{"action": "dodge", "label": "1", "x": 0.70, "y": 0.64, "color": Color(0.35, 0.7, 1.0)},
+			{"action": "interact", "label": "2", "x": 0.84, "y": 0.64, "color": Color(0.75, 0.45, 1.0)}
 		]
 
 	func _center(b: Dictionary) -> Vector2:
@@ -93,7 +97,7 @@ class RoundPad extends Control:
 		if not event is InputEventScreenTouch:
 			return
 		for b in buttons:
-			if _center(b).distance_to(event.position) <= 58.0:
+			if _center(b).distance_to(event.position) <= 50.0:
 				if event.pressed:
 					GameKit.press_touch(b["action"])
 				else:
@@ -107,20 +111,24 @@ class RoundPad extends Control:
 			var center: Vector2 = _center(b)
 			var pressed: bool = GameKit.held_touch(b["action"])
 			var color: Color = b["color"]
-			draw_circle(center, 56.0, Color(color.r, color.g, color.b, 0.55 if pressed else 0.28))
-			draw_arc(center, 56.0, 0.0, TAU, 32, Color(1, 1, 1, 0.65), 3.0)
+			draw_circle(center, 50.0, Color(color.r, color.g, color.b, 0.55 if pressed else 0.28))
+			draw_arc(center, 50.0, 0.0, TAU, 32, Color(1, 1, 1, 0.65), 3.0)
 
 class ShoulderPad extends Control:
 	var buttons: Array = []
 
 	func _ready() -> void:
 		set_anchors_preset(Control.PRESET_FULL_RECT)
+		offset_left = 0.0
+		offset_top = 0.0
+		offset_right = 0.0
+		offset_bottom = 0.0
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		buttons = [
-			{"action": "dodge", "label": "L1", "x": 0.08, "y": 0.09},
-			{"action": "sprint", "label": "L2", "x": 0.20, "y": 0.09},
-			{"action": "heavy", "label": "R1", "x": 0.80, "y": 0.09},
-			{"action": "interact", "label": "R2", "x": 0.92, "y": 0.09}
+			{"action": "dodge", "label": "L1", "x": 0.12, "y": 0.12},
+			{"action": "sprint", "label": "L2", "x": 0.27, "y": 0.12},
+			{"action": "heavy", "label": "R1", "x": 0.73, "y": 0.12},
+			{"action": "interact", "label": "R2", "x": 0.88, "y": 0.12}
 		]
 
 	func _center(b: Dictionary) -> Vector2:
@@ -131,7 +139,7 @@ class ShoulderPad extends Control:
 		if not event is InputEventScreenTouch:
 			return
 		for b in buttons:
-			if _center(b).distance_to(event.position) <= 42.0:
+			if _center(b).distance_to(event.position) <= 36.0:
 				if event.pressed:
 					GameKit.press_touch(b["action"])
 				else:
@@ -144,5 +152,5 @@ class ShoulderPad extends Control:
 		for b in buttons:
 			var center: Vector2 = _center(b)
 			var pressed: bool = GameKit.held_touch(b["action"])
-			draw_circle(center, 40.0, Color(0.2, 0.3, 0.4, 0.6 if pressed else 0.4))
-			draw_arc(center, 40.0, 0.0, TAU, 24, Color(1, 1, 1, 0.5), 2.0)
+			draw_circle(center, 36.0, Color(0.2, 0.3, 0.4, 0.6 if pressed else 0.4))
+			draw_arc(center, 36.0, 0.0, TAU, 24, Color(1, 1, 1, 0.5), 2.0)

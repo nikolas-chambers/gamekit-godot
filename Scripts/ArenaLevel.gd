@@ -107,17 +107,6 @@ func _build_arena_decor() -> void:
 	rune_mat.emission = Color(0.9, 0.1, 0.02)
 	rune_mat.emission_energy_multiplier = 2.5
 	rune_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	for radius in [6.0, 10.0, 14.0]:
-		var ring := MeshInstance3D.new()
-		var torus := TorusMesh.new()
-		torus.inner_radius = radius - 0.15
-		torus.outer_radius = radius + 0.15
-		torus.rings = 8
-		torus.ring_segments = 48
-		ring.mesh = torus
-		ring.material_override = rune_mat
-		ring.position = Vector3(0, 0.08, 0)
-		add_child(ring)
 	var mote_mat := StandardMaterial3D.new()
 	mote_mat.albedo_color = Color(1.0, 0.45, 0.15)
 	mote_mat.emission = Color(1.0, 0.3, 0.05)
