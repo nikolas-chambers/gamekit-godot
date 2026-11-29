@@ -19,6 +19,8 @@ var running := true
 var door: StaticBody3D
 var gate_open := false
 var gate_quest := 0
+var remote_player: Node3D
+var remote_nodes: Dictionary = {}
 var torches: Array = []
 var loots: Array = []
 var motes: Array = []
@@ -37,6 +39,8 @@ func _ready() -> void:
 	_build_player()
 	_build_polish()
 	_build_hud()
+	if Net.active:
+		_build_remote_player()
 	spawn_enemies()
 	PlayMusic()
 
@@ -211,14 +215,19 @@ func _build_npcs() -> void:
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
-	if mode == "fps":
+	var player_class: String = _class_name()
+	if player_class == "gunner":
 		player.set_script(load("res://Scripts/FpsPlayer.gd"))
+	elif player_class == "caster":
+		player.set_script(load("res://Scripts/CasterPlayer.gd"))
 	else:
 		player.set_script(load("res://Scripts/ActionPlayer.gd"))
 	player.position = Vector3(0, 1, 24)
 	add_child(player)
 	if mode == "fps":
 		cam = player.find_child("HeadCamera", true, false) as Camera3D
+	elif mode == "caster":
+		cam = player.find_child("FreeCamera", true, false) as Camera3D
 	else:
 		cam = Camera3D.new()
 		cam.fov = 52.0
@@ -231,7 +240,11 @@ func _build_hud() -> void:
 	label = GameKit.hud(canvas, "QUEST - speak to Elder Mara")
 	gold_label = GameKit.hud(canvas, "GOLD 0")
 	gold_label.position = Vector2(24, 56)
-	var hint_text: String = "JOYSTICK move  /  ATK fire  /  TALK to NPCs" if mode == "fps" else "JOYSTICK move  /  ATK light  /  HEAVY spin  /  TALK to NPCs"
+	var hint_text: String = "JOYSTICK move  /  ATK fire  /  TALK to NPCs"
+	if mode == "caster":
+		hint_text = "JOYSTICK move  /  ATK firebolt  /  HEAVY fireball  /  TALK to NPCs"
+	elif mode == "knight" or mode == "arpg":
+		hint_text = "JOYSTICK move  /  ATK light  /  HEAVY spin  /  TALK to NPCs"
 	var hint := GameKit.hud(canvas, hint_text)
 	hint.position = Vector2(24, 88)
 	health_bar = ProgressBar.new()
@@ -303,6 +316,11 @@ func enemy_down(enemy: Node, pos: Vector3) -> void:
 	_check_completion()
 	if randf() < 0.5:
 		_spawn_loot(pos, false)
+	if Net.active:
+		if Net.host:
+			Net.sync_state.rpc(kills, gold, quest_state)
+		else:
+			Net.report_kill.rpc_id(1)
 
 func _check_completion() -> void:
 	if kills < KILL_TARGET or quest_state >= 2:
@@ -481,11 +499,68 @@ func _update_loot(dt: float, target: Vector3) -> void:
 			orb.queue_free()
 			loots.remove_at(i)
 
+func _class_name() -> String:
+	if mode == "fps":
+		return "gunner"
+	if mode == "arpg":
+		return "knight"
+	return mode
+
+func _make_avatar(player_class: String) -> Node3D:
+	var avatar := Node3D.new()
+	var model_path: String = "res://Models/knight.glb"
+	if player_class == "caster":
+		model_path = "res://Models/mage.glb"
+	var figure: Node3D = load(model_path).instantiate()
+	figure.scale = Vector3(0.55, 0.55, 0.55)
+	figure.position = Vector3(0, -0.9, 0)
+	avatar.add_child(figure)
+	if player_class != "caster":
+		var hand := figure.find_child("handslot_r", true, false)
+		if hand != null:
+			hand.add_child(load("res://Models/sword_1handed.glb").instantiate())
+	return avatar
+
+func _build_remote_player() -> void:
+	remote_player = _make_avatar("knight")
+	remote_player.visible = false
+	add_child(remote_player)
+
+func _sync_net(dt: float) -> void:
+	if not Net.active:
+		return
+	Net.send_transform.rpc(player.global_position, player.rotation.y, _class_name())
+	for peer_id in Net.remotes:
+		var data: Dictionary = Net.remotes[peer_id]
+		var avatar: Node3D = remote_nodes.get(peer_id)
+		if avatar == null:
+			avatar = _make_avatar(String(data.get("class", "knight")))
+			remote_nodes[peer_id] = avatar
+			add_child(avatar)
+		avatar.visible = true
+		avatar.position = data.get("pos", Vector3.ZERO)
+		avatar.rotation.y = float(data.get("rot", 0.0))
+
+func remote_kill() -> void:
+	kills += 1
+	_check_completion()
+	if Net.host:
+		Net.sync_state.rpc(kills, gold, quest_state)
+
+func apply_net_state(kill_count: int, gold_count: int, quest: int) -> void:
+	kills = kill_count
+	gold = gold_count
+	quest_state = quest
+	if gold_label != null:
+		gold_label.text = "GOLD %d" % gold
+	_check_completion()
+
 func _process(dt: float) -> void:
 	if not running or player == null or cam == null:
 		return
 	var target: Vector3 = player.global_position
-	if mode == "fps":
+	_sync_net(dt)
+	if mode == "fps" or mode == "caster":
 		_update_markers()
 		_update_loot(dt, target)
 		return

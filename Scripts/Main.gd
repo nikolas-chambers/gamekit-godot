@@ -7,6 +7,7 @@ var touch_layer: CanvasLayer
 func _ready() -> void:
 	add_to_group("menu")
 	GameKit.setup_input()
+	GameKit.load_settings()
 	GameKit.quality(self)
 	_build_menu()
 
@@ -74,8 +75,11 @@ func _build_menu() -> void:
 	spacer.custom_minimum_size = Vector2(0, 36)
 	box.add_child(spacer)
 	var entries := [
-		["ARPG", _start_arpg],
-		["FPS", _start_fps],
+		["KNIGHT", _start_knight],
+		["GUNNER", _start_gunner],
+		["CASTER", _start_caster],
+		["CO-OP HOST", _start_host],
+		["CO-OP JOIN", _start_join],
 		["OPTIONS", _show_options],
 		["EXIT", _exit_game]
 	]
@@ -85,10 +89,16 @@ func _build_menu() -> void:
 		btn.custom_minimum_size = Vector2(480, 84)
 		btn.add_theme_font_size_override("font_size", 32)
 		_style_button(btn)
-		if entry[0] == "ARPG":
-			btn.pressed.connect(_start_arpg)
-		elif entry[0] == "FPS":
-			btn.pressed.connect(_start_fps)
+		if entry[0] == "KNIGHT":
+			btn.pressed.connect(_start_knight)
+		elif entry[0] == "GUNNER":
+			btn.pressed.connect(_start_gunner)
+		elif entry[0] == "CASTER":
+			btn.pressed.connect(_start_caster)
+		elif entry[0] == "CO-OP HOST":
+			btn.pressed.connect(_start_host)
+		elif entry[0] == "CO-OP JOIN":
+			btn.pressed.connect(_start_join)
 		elif entry[0] == "OPTIONS":
 			btn.pressed.connect(_show_options)
 		else:
@@ -113,11 +123,45 @@ func _style_button(btn: Button) -> void:
 	pressed.bg_color = Color(0.55, 0.16, 0.06, 1.0)
 	btn.add_theme_stylebox_override("pressed", pressed)
 
-func _start_arpg() -> void:
-	start_zone("res://Scripts/ZoneLevel.gd", "arpg")
+func _start_knight() -> void:
+	start_zone("res://Scripts/ZoneLevel.gd", "knight")
 
-func _start_fps() -> void:
-	start_zone("res://Scripts/ZoneLevel.gd", "fps")
+func _start_gunner() -> void:
+	start_zone("res://Scripts/ZoneLevel.gd", "gunner")
+
+func _start_caster() -> void:
+	start_zone("res://Scripts/ZoneLevel.gd", "caster")
+
+func _start_host() -> void:
+	if Net.host_game():
+		start_zone("res://Scripts/ZoneLevel.gd", "knight")
+
+func _start_join() -> void:
+	var ip_field := LineEdit.new()
+	ip_field.placeholder_text = "HOST IP"
+	ip_field.text = "192.168.1.1"
+	ip_field.custom_minimum_size = Vector2(320, 50)
+	ip_field.position = Vector2(320, 540)
+	add_child(ip_field)
+	var class_pick := OptionButton.new()
+	class_pick.add_item("KNIGHT")
+	class_pick.add_item("GUNNER")
+	class_pick.add_item("CASTER")
+	class_pick.custom_minimum_size = Vector2(200, 50)
+	class_pick.position = Vector2(660, 540)
+	add_child(class_pick)
+	var join_button := Button.new()
+	join_button.text = "CONNECT"
+	join_button.custom_minimum_size = Vector2(200, 50)
+	join_button.position = Vector2(880, 540)
+	add_child(join_button)
+	join_button.pressed.connect(func():
+		var classes := ["knight", "gunner", "caster"]
+		if Net.join_game(ip_field.text.strip_edges()):
+			start_zone("res://Scripts/ZoneLevel.gd", classes[class_pick.selected])
+		ip_field.queue_free()
+		join_button.queue_free()
+		class_pick.queue_free())
 
 func start_zone(script_path: String, mode: String = "arpg") -> void:
 	if menu != null:
@@ -138,55 +182,110 @@ func _show_options() -> void:
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new()
-	dim.color = Color(0.0, 0.0, 0.0, 0.88)
+	dim.color = Color(0.0, 0.0, 0.0, 0.92)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	panel.add_child(center)
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	panel.add_child(scroll)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 20)
-	center.add_child(box)
+	box.custom_minimum_size = Vector2(600, 0)
+	box.add_theme_constant_override("separation", 10)
+	scroll.add_child(box)
 	var title := Label.new()
 	title.text = "OPTIONS"
 	title.add_theme_font_size_override("font_size", 52)
 	title.add_theme_color_override("font_color", Color(0.95, 0.62, 0.22))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
+	_add_option_label(box, "QUALITY PRESET")
+	var quality := OptionButton.new()
+	quality.add_item("LOW - 0.7x, no AA")
+	quality.add_item("MEDIUM - 0.9x, 2x MSAA")
+	quality.add_item("HIGH - 1.0x, 4x MSAA + TAA")
+	quality.selected = 2 if GameKit.render_scale >= 0.99 else (1 if GameKit.render_scale >= 0.85 else 0)
+	quality.item_selected.connect(func(index: int):
+		GameKit.set_quality_preset(index)
+		GameKit.apply_graphics(self)
+		GameKit.save_settings())
+	box.add_child(quality)
+	_add_option_label(box, "RENDER SCALE")
+	var scale := HSlider.new()
+	scale.min_value = 0.5
+	scale.max_value = 1.0
+	scale.step = 0.05
+	scale.value = GameKit.render_scale
+	scale.custom_minimum_size = Vector2(560, 44)
+	scale.value_changed.connect(func(value: float):
+		GameKit.render_scale = value
+		GameKit.apply_graphics(self)
+		GameKit.save_settings())
+	box.add_child(scale)
+	_add_option_label(box, "ANTI-ALIASING (MSAA)")
+	var aa := OptionButton.new()
+	aa.add_item("OFF")
+	aa.add_item("2X")
+	aa.add_item("4X")
+	aa.add_item("8X")
+	aa.selected = GameKit.msaa_mode
+	aa.item_selected.connect(func(index: int):
+		GameKit.msaa_mode = index
+		GameKit.apply_graphics(self)
+		GameKit.save_settings())
+	box.add_child(aa)
+	var taa := CheckButton.new()
+	taa.text = "TEMPORAL AA"
+	taa.button_pressed = GameKit.use_taa
+	taa.toggled.connect(func(pressed: bool):
+		GameKit.use_taa = pressed
+		GameKit.apply_graphics(self)
+		GameKit.save_settings())
+	box.add_child(taa)
+	var vsync := CheckButton.new()
+	vsync.text = "VSYNC"
+	vsync.button_pressed = GameKit.vsync
+	vsync.toggled.connect(func(pressed: bool):
+		GameKit.vsync = pressed
+		GameKit.apply_graphics(self)
+		GameKit.save_settings())
+	box.add_child(vsync)
+	_add_option_label(box, "MUSIC VOLUME")
 	var music := HSlider.new()
 	music.min_value = 0.0
 	music.max_value = 1.0
 	music.step = 0.05
 	music.value = GameKit.music_volume
-	music.custom_minimum_size = Vector2(420, 50)
-	music.value_changed.connect(func(value): GameKit.music_volume = value)
+	music.custom_minimum_size = Vector2(560, 44)
+	music.value_changed.connect(func(value: float):
+		GameKit.music_volume = value
+		GameKit.save_settings())
 	box.add_child(music)
-	var music_label := Label.new()
-	music_label.text = "MUSIC VOLUME"
-	music_label.add_theme_font_size_override("font_size", 22)
-	music_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(music_label)
+	_add_option_label(box, "SFX VOLUME")
 	var sfx := HSlider.new()
 	sfx.min_value = 0.0
 	sfx.max_value = 1.0
 	sfx.step = 0.05
 	sfx.value = GameKit.sfx_volume
-	sfx.custom_minimum_size = Vector2(420, 50)
-	sfx.value_changed.connect(func(value): GameKit.sfx_volume = value)
+	sfx.custom_minimum_size = Vector2(560, 44)
+	sfx.value_changed.connect(func(value: float):
+		GameKit.sfx_volume = value
+		GameKit.save_settings())
 	box.add_child(sfx)
-	var sfx_label := Label.new()
-	sfx_label.text = "SFX VOLUME"
-	sfx_label.add_theme_font_size_override("font_size", 22)
-	sfx_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(sfx_label)
 	var back := Button.new()
 	back.text = "BACK"
-	back.custom_minimum_size = Vector2(420, 70)
+	back.custom_minimum_size = Vector2(560, 70)
 	back.add_theme_font_size_override("font_size", 28)
 	_style_button(back)
 	back.pressed.connect(func(): panel.queue_free())
 	box.add_child(back)
 	menu.add_child(panel)
+
+func _add_option_label(box: VBoxContainer, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 22)
+	label.add_theme_color_override("font_color", Color(0.8, 0.72, 0.65))
+	box.add_child(label)
 
 func _exit_game() -> void:
 	get_tree().quit()

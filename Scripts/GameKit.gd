@@ -8,6 +8,54 @@ static var touch_held: Dictionary = {}
 static var hit_stop := 0.0
 static var music_volume := 0.7
 static var sfx_volume := 1.0
+static var render_scale := 1.0
+static var msaa_mode := 2
+static var use_taa := false
+static var vsync := false
+const SETTINGS_PATH := "user://settings.cfg"
+
+static func load_settings() -> void:
+	var config := ConfigFile.new()
+	if config.load(SETTINGS_PATH) != OK:
+		return
+	music_volume = config.get_value("audio", "music", music_volume)
+	sfx_volume = config.get_value("audio", "sfx", sfx_volume)
+	render_scale = config.get_value("graphics", "render_scale", render_scale)
+	msaa_mode = config.get_value("graphics", "msaa", msaa_mode)
+	use_taa = config.get_value("graphics", "taa", use_taa)
+	vsync = config.get_value("graphics", "vsync", vsync)
+
+static func save_settings() -> void:
+	var config := ConfigFile.new()
+	config.set_value("audio", "music", music_volume)
+	config.set_value("audio", "sfx", sfx_volume)
+	config.set_value("graphics", "render_scale", render_scale)
+	config.set_value("graphics", "msaa", msaa_mode)
+	config.set_value("graphics", "taa", use_taa)
+	config.set_value("graphics", "vsync", vsync)
+	config.save(SETTINGS_PATH)
+
+static func apply_graphics(root: Node) -> void:
+	var viewport := root.get_viewport()
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	viewport.scaling_3d_scale = render_scale
+	viewport.msaa_3d = msaa_mode as Viewport.MSAA
+	viewport.use_taa = use_taa
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
+
+static func set_quality_preset(preset: int) -> void:
+	if preset == 0:
+		render_scale = 0.7
+		msaa_mode = 0
+		use_taa = false
+	elif preset == 1:
+		render_scale = 0.9
+		msaa_mode = Viewport.MSAA_2X
+		use_taa = false
+	else:
+		render_scale = 1.0
+		msaa_mode = Viewport.MSAA_4X
+		use_taa = true
 static var last_touch := ""
 
 static func press_touch(action: String) -> void:
@@ -86,6 +134,7 @@ static func quality(root: Node) -> void:
 		root.get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 		root.get_viewport().scaling_3d_scale = 0.75
 	Engine.max_physics_steps_per_frame = 5
+	apply_graphics(root)
 
 static func material(diffuse: String, normal: String, smoothness: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
