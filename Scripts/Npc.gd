@@ -12,14 +12,16 @@ func set_marker(text: String) -> void:
 
 func _ready() -> void:
 	add_to_group("npc")
-	var model_path: String = "res://Assets/Packs/kenney-graveyard-kit/character_keeper.glb"
+	var outfit_path := "res://Assets/Quaternius/Modular Character Outfits - Fantasy[Standard]/Exports/glTF (Godot-Unreal)/Outfits/"
+	var model_path: String = outfit_path + "Male_Ranger.gltf"
 	if kind == "turnin":
-		model_path = "res://Models/skeleton_warrior.glb"
+		model_path = outfit_path + "Female_Ranger.gltf"
 	elif kind == "stone":
-		model_path = "res://Models/skeleton_minion.glb"
+		model_path = "res://Models/skeleton_warrior.glb"
 	var model: Node3D = load(model_path).instantiate()
-	model.scale = Vector3(2.2, 2.2, 2.2) if kind == "giver" else Vector3(0.85, 0.85, 0.85)
-	model.position = Vector3(0, -0.6, 0) if kind == "giver" else Vector3(0, -0.95, 0)
+	if kind == "stone":
+		model.scale = Vector3(0.85, 0.85, 0.85)
+		model.position = Vector3(0, -0.95, 0)
 	add_child(model)
 	var shape := CollisionShape3D.new()
 	var cshape := CapsuleShape3D.new()

@@ -143,6 +143,18 @@ func _build_arena_decor() -> void:
 		body.add_child(shape)
 		body.position = pos + Vector3(0, 4.0, 0)
 		add_child(body)
+	var nature_path := "res://Assets/Quaternius/glTF/"
+	var nature := ["CommonTree_1.gltf", "CommonTree_3.gltf", "Pine_2.gltf", "DeadTree_2.gltf", "Bush_Common.gltf", "Rock_Medium_1.gltf", "Grass_Common_Tall.gltf"]
+	for i in range(30):
+		var path: String = nature_path + nature[i % nature.size()]
+		var node: Node3D = load(path).instantiate()
+		var angle := randf() * TAU
+		var radius := 24.0 + randf() * 11.0
+		node.position = Vector3(sin(angle) * radius, 0, cos(angle) * radius)
+		var sc := randf_range(0.9, 2.4)
+		node.scale = Vector3(sc, sc, sc)
+		node.rotation.y = randf() * TAU
+		add_child(node)
 	var mote_mat := StandardMaterial3D.new()
 	mote_mat.albedo_color = Color(1.0, 0.45, 0.15)
 	mote_mat.emission = Color(1.0, 0.3, 0.05)
