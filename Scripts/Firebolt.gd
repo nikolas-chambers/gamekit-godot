@@ -4,6 +4,7 @@ var velocity := Vector3.FORWARD
 var speed := 22.0
 var damage := 30.0
 var life := 2.5
+var homing_target: Node3D
 
 func _ready() -> void:
 	var mesh := MeshInstance3D.new()
@@ -20,6 +21,9 @@ func _ready() -> void:
 	add_child(mesh)
 
 func _process(dt: float) -> void:
+	if is_instance_valid(homing_target):
+		var aim: Vector3 = (homing_target.global_position - global_position).normalized()
+		velocity = velocity.lerp(aim, clampf(dt * 8.0, 0.0, 1.0)).normalized()
 	life -= dt
 	if life <= 0.0:
 		queue_free()

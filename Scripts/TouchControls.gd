@@ -3,46 +3,34 @@ extends CanvasLayer
 
 func _ready() -> void:
 	add_to_group("touch")
-	var joystick := JoystickZone.new()
-	add_child(joystick)
-	var look := LookZone.new()
-	add_child(look)
-	var defs := [
-		["L", "attack", 0.80, 0.74, 0.96, 0.96, Color(1.0, 0.35, 0.2)],
-		["R", "heavy", 0.64, 0.74, 0.79, 0.96, Color(1.0, 0.6, 0.1)],
-		["1", "dodge", 0.64, 0.52, 0.79, 0.71, Color(0.35, 0.7, 1.0)],
-		["2", "interact", 0.80, 0.52, 0.96, 0.71, Color(0.75, 0.45, 1.0)]
-	]
-	for def in defs:
-		var btn := Button.new()
-		btn.text = def[0]
-		btn.add_theme_font_size_override("font_size", 34)
-		btn.modulate = def[6]
-		btn.anchor_left = def[2]
-		btn.anchor_top = def[3]
-		btn.anchor_right = def[4]
-		btn.anchor_bottom = def[5]
-		btn.offset_left = 0.0
-		btn.offset_top = 0.0
-		btn.offset_right = 0.0
-		btn.offset_bottom = 0.0
-		add_child(btn)
-		btn.button_down.connect(func(action = def[1]):
-			GameKit.press_touch(action)
-			Input.action_press(action))
-		btn.button_up.connect(func(action = def[1]):
-			GameKit.release_touch(action)
-			Input.action_release(action))
+	var left := StickZone.new(false)
+	add_child(left)
+	var right := StickZone.new(true)
+	add_child(right)
+	var pad := RoundPad.new()
+	add_child(pad)
+	var shoulders := ShoulderPad.new()
+	add_child(shoulders)
 
-class JoystickZone extends Control:
+class StickZone extends Control:
 	var origin := Vector2.ZERO
 	var active := false
+	var is_look := false
+
+	func _init(look: bool) -> void:
+		is_look = look
 
 	func _ready() -> void:
-		anchor_left = 0.0
-		anchor_top = 0.0
-		anchor_right = 0.45
-		anchor_bottom = 1.0
+		if is_look:
+			anchor_left = 0.55
+			anchor_right = 1.0
+			anchor_top = 0.0
+			anchor_bottom = 0.48
+		else:
+			anchor_left = 0.0
+			anchor_right = 0.45
+			anchor_top = 0.0
+			anchor_bottom = 1.0
 		offset_left = 0.0
 		offset_top = 0.0
 		offset_right = 0.0
@@ -56,36 +44,105 @@ class JoystickZone extends Control:
 				active = true
 			elif not event.pressed and active:
 				active = false
-				GameKit.touch_move = Vector2.ZERO
+				if not is_look:
+					GameKit.touch_move = Vector2.ZERO
 				queue_redraw()
 			accept_event()
 		elif event is InputEventScreenDrag and active:
 			var delta: Vector2 = event.position - origin
-			GameKit.touch_move = Vector2(delta.x, -delta.y).limit_length(90.0) / 90.0
+			if is_look:
+				GameKit.pointer_delta += delta * 0.35
+			else:
+				GameKit.touch_move = Vector2(delta.x, -delta.y).limit_length(90.0) / 90.0
 			queue_redraw()
 			accept_event()
 
 	func _draw() -> void:
 		var s: Vector2 = get_size()
-		var center: Vector2 = origin if active else Vector2(s.x * 0.35, s.y * 0.68)
-		draw_circle(center, 82.0, Color(1, 1, 1, 0.14))
-		draw_circle(center, 30.0, Color(1, 1, 1, 0.32))
+		var center: Vector2 = origin if active else Vector2(s.x * 0.5, s.y * (0.7 if not is_look else 0.5))
+		var color := Color(0.4, 0.8, 1.0, 0.2) if is_look else Color(1.0, 0.7, 0.3, 0.2)
+		draw_circle(center, 82.0, color)
+		draw_arc(center, 82.0, 0.0, TAU, 32, Color(1, 1, 1, 0.35), 3.0)
+		draw_circle(center, 30.0, Color(1, 1, 1, 0.25))
 		if active:
-			draw_circle(center + GameKit.touch_move * 74.0, 28.0, Color(0.4, 0.85, 1.0, 0.75))
+			var knob: Vector2 = Vector2.ZERO
+			if is_look:
+				knob = Vector2.ZERO
+			else:
+				knob = GameKit.touch_move * 70.0
+			draw_circle(center + knob, 28.0, Color(1, 1, 1, 0.7))
 
-class LookZone extends Control:
+class RoundPad extends Control:
+	var buttons: Array = []
+
 	func _ready() -> void:
-		anchor_left = 0.45
-		anchor_top = 0.0
-		anchor_right = 1.0
-		anchor_bottom = 0.34
-		offset_left = 0.0
-		offset_top = 0.0
-		offset_right = 0.0
-		offset_bottom = 0.0
+		set_anchors_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_STOP
+		buttons = [
+			{"action": "attack", "label": "L", "x": 0.88, "y": 0.86, "color": Color(1.0, 0.35, 0.2)},
+			{"action": "heavy", "label": "R", "x": 0.72, "y": 0.86, "color": Color(1.0, 0.6, 0.1)},
+			{"action": "dodge", "label": "1", "x": 0.72, "y": 0.68, "color": Color(0.35, 0.7, 1.0)},
+			{"action": "interact", "label": "2", "x": 0.88, "y": 0.68, "color": Color(0.75, 0.45, 1.0)}
+		]
+
+	func _center(b: Dictionary) -> Vector2:
+		var s: Vector2 = get_size()
+		return Vector2(s.x * float(b["x"]), s.y * float(b["y"]))
 
 	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventScreenDrag:
-			GameKit.pointer_delta += event.relative
-			accept_event()
+		if not event is InputEventScreenTouch:
+			return
+		for b in buttons:
+			if _center(b).distance_to(event.position) <= 58.0:
+				if event.pressed:
+					GameKit.press_touch(b["action"])
+				else:
+					GameKit.release_touch(b["action"])
+				queue_redraw()
+				accept_event()
+				return
+
+	func _draw() -> void:
+		for b in buttons:
+			var center: Vector2 = _center(b)
+			var pressed: bool = GameKit.held_touch(b["action"])
+			var color: Color = b["color"]
+			draw_circle(center, 56.0, Color(color.r, color.g, color.b, 0.55 if pressed else 0.28))
+			draw_arc(center, 56.0, 0.0, TAU, 32, Color(1, 1, 1, 0.65), 3.0)
+
+class ShoulderPad extends Control:
+	var buttons: Array = []
+
+	func _ready() -> void:
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		buttons = [
+			{"action": "dodge", "label": "L1", "x": 0.08, "y": 0.09},
+			{"action": "sprint", "label": "L2", "x": 0.20, "y": 0.09},
+			{"action": "heavy", "label": "R1", "x": 0.80, "y": 0.09},
+			{"action": "interact", "label": "R2", "x": 0.92, "y": 0.09}
+		]
+
+	func _center(b: Dictionary) -> Vector2:
+		var s: Vector2 = get_size()
+		return Vector2(s.x * float(b["x"]), s.y * float(b["y"]))
+
+	func _gui_input(event: InputEvent) -> void:
+		if not event is InputEventScreenTouch:
+			return
+		for b in buttons:
+			if _center(b).distance_to(event.position) <= 42.0:
+				if event.pressed:
+					GameKit.press_touch(b["action"])
+				else:
+					GameKit.release_touch(b["action"])
+				queue_redraw()
+				accept_event()
+				return
+
+	func _draw() -> void:
+		for b in buttons:
+			var center: Vector2 = _center(b)
+			var pressed: bool = GameKit.held_touch(b["action"])
+			draw_circle(center, 40.0, Color(0.2, 0.3, 0.4, 0.6 if pressed else 0.4))
+			draw_arc(center, 40.0, 0.0, TAU, 24, Color(1, 1, 1, 0.5), 2.0)

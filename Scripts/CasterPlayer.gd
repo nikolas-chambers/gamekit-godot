@@ -151,11 +151,8 @@ func _physics_process(dt: float) -> void:
 		_play("Running_A", "Walking_A")
 	else:
 		_play("Idle")
-	var target_point: Vector3 = global_position + Vector3(0, 1.4, 0)
-	if is_instance_valid(target):
-		target_point = target_point.lerp(target.global_position + Vector3(0, 1.2, 0), 0.45)
-	cam.position = global_position + Vector3(0, 2.2, 0) - fwd * 6.0
-	cam.look_at(target_point + Vector3(0, pitch * 3.0, 0))
+	cam.position = global_position + Vector3(0, 2.4, 0) - fwd * 6.0
+	cam.look_at(global_position + Vector3(0, 1.2 + pitch * 1.5, 0) + fwd * 3.0)
 	if is_instance_valid(target) and target.has_method("take_damage"):
 		target_ring.visible = true
 		target_ring.position = target.global_position + Vector3(0, 0.15, 0)
@@ -201,12 +198,15 @@ func _release() -> void:
 	mana -= 30.0 if cast_heavy else 10.0
 	var bolt := Node3D.new()
 	bolt.set_script(load("res://Scripts/Firebolt.gd"))
-	bolt.position = global_position + Vector3(0, 1.2, 0)
+	var from: Vector3 = global_position + Vector3(0, 1.0, 0)
+	var aim: Vector3 = target.global_position
+	bolt.position = from
 	bolt.set("damage", 70.0 if cast_heavy else 30.0)
 	bolt.set("speed", 18.0 if cast_heavy else 24.0)
+	bolt.set("homing_target", target)
 	get_parent().add_child(bolt)
-	var dir: Vector3 = (target.global_position - global_position).normalized()
-	bolt.set("velocity", dir + Vector3(0, 0.05, 0))
+	var dir: Vector3 = (aim - from).normalized()
+	bolt.set("velocity", dir)
 	bolt.scale = Vector3(2.0, 2.0, 2.0) if cast_heavy else Vector3.ONE
 	get_tree().call_group("game", "sfx", "swing")
 	get_tree().call_group("game", "camera_shake", 0.25 if cast_heavy else 0.1)
